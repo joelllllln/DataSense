@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Codility Notes">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<title>Codility Notes</title>
+<style>
+/* Layout: phone-first. A list of topics; tap one and you get that topic alone, cards stacked, big type. */
+:root{--bg:#F7F6F2;--sheet:#FFFFFF;--fg:#1D2430;--muted:#66727F;--rule:#E0E3E8;--accent:#1D4ED8;--accent-soft:#E7EDFC;--code-bg:#EEF0EB;--check:#9A5B00;--check-soft:#FFF5E1;--ok:#1B7A3B;
+  --display:'Source Serif 4',Georgia,serif;--body:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Arial,sans-serif;--mono:'SF Mono',Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171C;--sheet:#1C2127;--fg:#E8E7E2;--muted:#A2ABB6;--rule:#333A43;--accent:#8FA8F6;--accent-soft:#222B45;--code-bg:#121518;--check:#F0B55C;--check-soft:#3A2E17;--ok:#7BCB83;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171C;--sheet:#1C2127;--fg:#E8E7E2;--muted:#A2ABB6;--rule:#333A43;--accent:#8FA8F6;--accent-soft:#222B45;--code-bg:#121518;--check:#F0B55C;--check-soft:#3A2E17;--ok:#7BCB83;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:18px;line-height:1.5;padding-block:18px 70px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto}
+h1{font-family:var(--display);font-size:2rem;line-height:1.15;margin:4px 0 6px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 20px;font-size:1rem}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:14px 14px;border-radius:14px;background:var(--sheet);border:1px solid var(--rule);color:var(--fg);text-decoration:none;min-height:60px}
+.row:active{border-color:var(--accent)}
+.rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.rt b{font-size:1.05rem}
+.rt small{color:var(--muted);font-size:.9rem;line-height:1.35}
+.num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;flex:none}
+.chev{color:var(--muted);font-size:1.4rem}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:4px}
+.back{color:var(--accent);text-decoration:none;font-weight:600;font-size:1.05rem;padding:8px 8px 8px 0}
+.where{color:var(--muted);font-size:.9rem}
+h2{font-family:var(--display);font-size:1.75rem;line-height:1.15;margin:0 0 4px;text-wrap:balance}
+.tag{color:var(--muted);margin:0 0 16px;font-size:1rem}
+.card,.check{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:16px;margin:0 0 12px;min-width:0}
+.card h3{font-size:1.2rem;line-height:1.3;margin:0 0 8px}
+.card p{margin:0}.card p+p{margin-top:8px}
+.card.cheat{border-color:var(--accent);background:var(--accent-soft)}
+.card.cheat h3{color:var(--accent)}
+code{font-family:var(--mono);font-size:.92em;background:var(--code-bg);padding:1px 6px;border-radius:6px}
+pre{margin:12px 0 0;background:var(--code-bg);border-radius:10px;padding:12px 14px;overflow-x:auto}
+pre code{background:none;padding:0;font-size:.95rem;line-height:1.5}
+.check{border-left:4px solid var(--check);padding:0}
+.check summary{cursor:pointer;padding:14px 16px;list-style:none;display:flex;flex-direction:column;gap:6px}
+.check summary::-webkit-details-marker{display:none}
+.check .lab{font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--check)}
+.check .q{font-weight:600;font-size:1.05rem;line-height:1.35}
+.check .tap{color:var(--muted);font-size:.9rem}
+.check[open] .tap{display:none}
+.check summary pre{margin:4px 0}
+.ans{margin:0 16px 16px;padding:12px 14px;background:var(--check-soft);border-radius:10px}
+.ans p{margin:0}.ans p:first-child{color:var(--ok);font-size:1.05rem}.ans p+p{margin-top:4px}
+.nextrow{margin-top:18px}
+.next{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:14px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:1.05rem;padding:12px 16px;text-align:center}
+.foot{color:var(--muted);font-size:.9rem;margin-top:28px;border-top:1px solid var(--rule);padding-top:12px}
+.foot a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+</head>
+<body>
+<main>
+<section class="view" id="home">
+<h1>Codility Notes</h1>
+<p class="lede">176 short notes. One idea each. Pick a topic. Read it top to bottom, then go practise it in the trainer.</p>
+<div class="list"><a class="row" href="#iter"><span class="num">1</span><span class="rt"><b>Loops &amp; binary</b><small>Loops, counters and running bests, then reading a number bit by bit.</small></span><span class="chev">›</span></a><a class="row" href="#arr"><span class="num">2</span><span class="rt"><b>Arrays &amp; speed</b><small>Index, slice and XOR a list in one pass, and why one pass matters.</small></span><span class="chev">›</span></a><a class="row" href="#count"><span class="num">3</span><span class="rt"><b>Counting things</b><small>Count each value once. Then every question is one quick lookup.</small></span><span class="chev">›</span></a><a class="row" href="#prefix"><span class="num">4</span><span class="rt"><b>Running totals (prefix sums)</b><small>Store the running total once. Then any slice sum is one subtraction.</small></span><span class="chev">›</span></a><a class="row" href="#sort"><span class="num">5</span><span class="rt"><b>Sorting &amp; sets</b><small>Sort once, then read answers off positions and neighbours. Use a set to drop repeats.</small></span><span class="chev">›</span></a><a class="row" href="#stack"><span class="num">6</span><span class="rt"><b>Stacks &amp; queues</b><small>A list used from one end remembers what is still open. Brackets, fish and walls become one pass.</small></span><span class="chev">›</span></a><a class="row" href="#window"><span class="num">7</span><span class="rt"><b>Sliding window</b><small>Answer questions about every run of neighbours by moving a window, not rebuilding it.</small></span><span class="chev">›</span></a><a class="row" href="#lead"><span class="num">8</span><span class="rt"><b>Leader &amp; best slice</b><small>Find the value that owns more than half the list, and the run of neighbours with the biggest sum.</small></span><span class="chev">›</span></a><a class="row" href="#bsearch"><span class="num">9</span><span class="rt"><b>Binary search &amp; greedy</b><small>Throw away half the list per look, or take the obvious choice and never look back.</small></span><span class="chev">›</span></a><a class="row" href="#numbers"><span class="num">10</span><span class="rt"><b>Primes, gcd &amp; Fibonacci</b><small>Divisors up to the square root, a sieve for many primes at once, a remainder loop for gcd, two numbers for Fibonacci.</small></span><span class="chev">›</span></a></div>
+<p class="foot">Practise the code: <a href="https://joelllllln.github.io/DataSense/codility/">Codility Trainer</a>.</p>
+</section>
+<section class="view" id="iter" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">1 of 10</span></nav><h2>Loops &amp; binary</h2><p class="tag">Loops, counters and running bests, then reading a number bit by bit.</p><article class="card"><h3>Every answer is def solution</h3><p>Codility runs a function named <code>solution</code> and checks what it returns.<br>Forget <code>return</code> and it gives back <code>None</code>. Every test fails.<br>The name is always <code>solution</code>.</p><pre><code>def solution(N):
+    return N</code></pre></article><article class="card"><h3>Loop from 1 to N</h3><p>Pandas hides loops. Here you write them.<br><code>range(1, N + 1)</code> gives 1, 2, up to N.<br>It stops just before the second number. The <code>+ 1</code> includes N.<br>Start <code>total</code> at 0 and add inside the loop.</p><pre><code>def solution(N):
+    total = 0
+    for i in range(1, N + 1):
+        total += i
+    return total</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>total = 0
+for i in range(1, 4):
+    total += i
+print(total)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>6</b></p><p>range(1, 4) is 1, 2, 3. The 4 is left out.</p></div></details><article class="card"><h3>Count with an if</h3><p>A counter is a total that grows by 1.<br>It grows only when the <code>if</code> is true.<br><code>i % 2</code> is the remainder after dividing by 2.<br>Zero remainder means i is even.</p><pre><code>def solution(N):
+    count = 0
+    for i in range(1, N + 1):
+        if i % 2 == 0:
+            count += 1
+    return count</code></pre></article><article class="card"><h3>Best so far starts at A[0]</h3><p><code>best</code> holds the biggest number seen so far.<br>Replace it when a bigger one appears.<br>Start it at <code>A[0]</code>, a real number from the list.<br>Trap: starting at 0 fails when every number is negative.</p><pre><code>def solution(A):
+    best = A[0]
+    for x in A:
+        if x &gt; best:
+            best = x
+    return best</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">`A = [-5, -2, -9]` and `best` starts at 0. What is returned?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>0, which is not in the list</b></p><p>Nothing beats 0, so best never changes. Start at A[0].</p></div></details><article class="card"><h3>A counter that resets</h3><p><code>run</code> counts the 1s in a row just seen.<br>A 1 makes it longer. A 0 sets it back to 0.<br>After the loop, <code>run</code> is the length of the last run.</p><pre><code>run = 0
+for x in A:
+    if x == 1:
+        run += 1
+    else:
+        run = 0</code></pre></article><article class="card"><h3>Longest run: counter plus best</h3><p>Add a <code>best</code> to the resetting counter.<br>Each time <code>run</code> grows, keep the bigger of the two.<br>A 0 resets <code>run</code> but leaves <code>best</code> alone.<br>Most &quot;longest&quot; questions use this pair.</p><pre><code>run = best = 0
+for x in A:
+    if x == 1:
+        run += 1
+        best = max(best, run)
+    else: run = 0</code></pre></article><article class="card"><h3>Binary digits: bin(N)[2:]</h3><p><code>bin(5)</code> is the text <code>&#39;0b101&#39;</code>.<br>The <code>0b</code> only says &quot;this is binary&quot;.<br><code>[2:]</code> cuts off those first two letters.<br>So <code>bin(N)[2:]</code> is the binary digits of N, as text.</p><pre><code>def solution(N):
+    return bin(N)[2:]</code></pre></article><article class="card"><h3>Compare text with quotes</h3><p><code>for ch in bin(N)[2:]</code> visits one letter at a time.<br>Each <code>ch</code> is text. Compare with <code>&#39;1&#39;</code> in quotes.<br>Trap: <code>ch == 1</code> is never true. The count stays 0 and nothing warns you.</p><pre><code>def solution(N):
+    count = 0
+    for ch in bin(N)[2:]:
+        if ch == &#39;1&#39;:
+            count += 1
+    return count</code></pre></article><article class="card"><h3>Only a closed gap counts</h3><p>A gap is 0s with a 1 each side.<br>Update <code>best</code> on a <code>&#39;1&#39;</code>, not while the run grows.<br>End zeros never meet a closing 1, so never count.<br>The last line saves the run, then resets it.</p><pre><code>run = best = 0
+for ch in S:
+    if ch == &#39;0&#39;:
+        run += 1
+    else:
+        best, run = max(best, run), 0</code></pre></article><article class="card"><h3>BinaryGap</h3><p>Asks: longest run of 0s in binary N, with 1s both sides.<br>Trick: binary always starts with 1, so use the closed-gap loop.<br>529 is 1000010001, gap 4. 32 is 100000, gap 0.</p><pre><code>def solution(N):
+    run = best = 0
+    for ch in bin(N)[2:]:
+        if ch == &#39;0&#39;: run += 1
+        else: best, run = max(best, run), 0
+    return best</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>run = best = 0
+for ch in bin(20)[2:]:
+    if ch == &#39;0&#39;: run += 1
+    else: best, run = max(best, run), 0
+print(best)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>1</b></p><p>20 is 10100. The last two zeros are never closed.</p></div></details><article class="card"><h3>Read bits with % and //</h3><p><code>N % 2</code> is the last bit. <code>N //= 2</code> drops it.<br>A <code>while N &gt; 0</code> loop reads the bits right to left.<br>This counts the 1 bits. N = 0 skips the loop and returns 0.</p><pre><code>def solution(N):
+    count = 0
+    while N &gt; 0:
+        count += N % 2
+        N //= 2
+    return count</code></pre></article><article class="card"><h3>Digits: % 10 and // 10</h3><p>Swap 2 for 10 and the same loop walks decimal digits.<br><code>N % 10</code> is the last digit. <code>N //= 10</code> drops it.<br>Trap: 0 never enters the loop, but 0 has one digit.</p><pre><code>count = 0
+while N &gt; 0:
+    count += 1   # one more digit
+    N //= 10</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Daily 0/1 flags, 1 means rain. Longest rainy streak? Which pattern?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Run counter plus best</b></p><p>A streak is a run. The best survives each reset.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Sum → <code>total += i</code><br>Count → <code>+= 1</code> inside <code>if</code><br>Biggest → start <code>best</code> at <code>A[0]</code><br>Streak → run resets, <code>best = max(best, run)</code><br>Gap → update <code>best</code> on a <code>&#39;1&#39;</code><br>Binary → <code>bin(N)[2:]</code> or <code>N % 2</code></p></article><div class="nextrow"><a class="next" href="#arr">Next: Arrays &amp; speed ›</a></div></section><section class="view" id="arr" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">2 of 10</span></nav><h2>Arrays &amp; speed</h2><p class="tag">Index, slice and XOR a list in one pass, and why one pass matters.</p><article class="card"><h3>A list counts from 0</h3><p>The first item is <code>A[0]</code>, not <code>A[1]</code>.<br>Negative positions count from the end. <code>A[-1]</code> is the last item.<br>Like <code>.iloc</code>, but on a plain list.<br>Reading one item is one step, however long the list.</p><pre><code>def solution(A):
+    return A[-1]</code></pre></article><article class="card"><h3>Slices make a new list</h3><p><code>A[1:]</code> drops the first item. <code>A[-K:]</code> is the last K items.<br><code>A[:-K]</code> is everything before them.<br>A slice never crashes. On an empty list it gives <code>[]</code>.<br>Trap: <code>-0</code> is just 0, so <code>A[-0:]</code> is the whole list.</p><pre><code>A = [3, 8, 9, 7, 6]
+A[1:]    # [8, 9, 7, 6]
+A[-2:]   # [7, 6]
+A[:-2]   # [3, 8, 9]</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [1, 2, 3]
+K = 0
+print(A[-K:])</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>[1, 2, 3]</b></p><p>-0 is 0, and A[0:] is the whole list.</p></div></details><article class="card"><h3>Rotate right: two slices</h3><p>Rotating right moves the last item to the front.<br>K times moves the last K items.<br><code>A[-K:]</code> is the block, <code>A[:-K]</code> is the rest. <code>+</code> joins them.<br>A full turn changes nothing, so use <code>K % len(A)</code>.</p><pre><code>def solution(A, K):
+    K = K % len(A)
+    return A[-K:] + A[:-K]</code></pre></article><article class="card"><h3>CyclicRotation</h3><p>Asks: rotate the list right K times. The list may be empty.<br>Trick: <code>K % len(A)</code> plus two slices. But <code>%</code> by 0 crashes.<br>Check the empty list first. <code>if not A</code> is true only then.</p><pre><code>def solution(A, K):
+    if not A:
+        return A
+    K = K % len(A)
+    return A[-K:] + A[:-K]</code></pre></article><article class="card"><h3>Why one pass matters</h3><p>One pass over 100,000 numbers: 100,000 steps. Fast enough.<br>A loop in a loop is 100,000 times 100,000. 10 billion steps. Too slow.<br>Codility calls these <code>O(N)</code> and <code>O(N*N)</code>.<br>Trap: <code>x in A</code> and <code>A.count(x)</code> walk the whole list.</p></article><article class="card"><h3>XOR: ^ cancels pairs</h3><p><code>^</code> is XOR. <code>5 ^ 5</code> is 0, and <code>x ^ 0</code> is x.<br>XOR a whole list like a running total.<br>Order does not matter. Any value seen twice cancels itself.<br><code>9 ^ 3 ^ 9</code> is 3.</p><pre><code>result = 0
+for a in A:
+    result ^= a
+# [9, 3, 9]: result goes 9, 10, 3</code></pre></article><article class="card"><h3>OddOccurrencesInArray</h3><p>Asks: every value appears twice except one. Return that one.<br>Trick: the running XOR. Pairs cancel to 0, the odd one remains.<br><code>[9, 3, 9, 3, 7]</code>: pairs cancel, 7 is left.<br><code>A.count</code> in a loop is too slow.</p><pre><code>def solution(A):
+    result = 0
+    for a in A:
+        result ^= a
+    return result</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Running XOR of `[5, 5, 5, 5, 3]`?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>The four 5s cancel in pairs. Only 3 is left.</p></div></details><article class="card"><h3>FrogJmp</h3><p>Asks: frog at X, jumps D, fewest jumps to reach Y?<br>Trick: no loop. Divide the distance by D and round up.<br><code>//</code> rounds down, so add <code>D - 1</code> first.<br>75 over 30 needs 3 jumps, not 2.</p><pre><code>def solution(X, Y, D):
+    # 75 // 30 is 2, (75 + 29) // 30 is 3
+    return (Y - X + D - 1) // D</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>print((75 + 30 - 1) // 30)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>75 // 30 rounds down to 2. Adding 29 first gives 3.</p></div></details><article class="card"><h3>Sum 1 to N by formula</h3><p>Sum 1..N is <code>N * (N + 1) // 2</code>.<br>No loop needed. Pair first with last, each pair is N + 1.<br><code>//</code> keeps it a whole number.<br>Big results are fine. Python numbers never overflow.</p><pre><code>def solution(N):
+    return N * (N + 1) // 2</code></pre></article><article class="card"><h3>PermMissingElem</h3><p>Asks: the numbers 1 to N + 1, one missing. Which?<br>Trick: the formula sum minus <code>sum(A)</code>.<br><code>[2, 3, 1, 5]</code>: full sum 15, list sum 11, missing 4.<br>Empty list: full sum 1, missing 1. No special case.</p><pre><code>def solution(A):
+    M = len(A) + 1
+    return M * (M + 1) // 2 - sum(A)</code></pre></article><article class="card"><h3>Left sum runs, right follows</h3><p>Split the list at P: left is <code>A[:P]</code>.<br><code>sum(A[:P])</code> for every P re-adds the list each time. Too slow.<br>Instead grow <code>left</code> by one item per step.<br>Every number is on one side, so <code>right = total - left</code>.</p><pre><code>total, left = sum(A), 0
+for i in range(len(A) - 1):
+    left += A[i]
+    right = total - left</code></pre></article><article class="card"><h3>TapeEquilibrium</h3><p>Asks: split the list, smallest gap between the two sums?<br>Trick: one <code>sum(A)</code>, then a running <code>left</code>. Right is <code>total - left</code>.<br>Stop one short, so the right part keeps a number.<br>Start <code>best</code> big, not at 0.</p><pre><code>total, left, best = sum(A), 0, 10 ** 9
+for x in A[:-1]:
+    left += x
+    right = total - left
+    best = min(best, abs(left - right))
+return best</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">`A = [3, 1, 2, 4, 3]`, total 13, left 6. The right sum?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>7</b></p><p>Every number is on one side. Right is total minus left.</p></div></details><details class="check"><summary><span class="lab">Quick check</span><span class="q">Every ticket number appears twice except one. Find it fast. Which pattern?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Running XOR</b></p><p>Pairs cancel under XOR, so one pass leaves the odd one.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Empty → <code>if not A</code><br>Rotate → <code>K % len(A)</code>, two slices<br>Odd one out → <code>result ^= a</code><br>Round up → <code>(a+b-1) // b</code><br>Missing → formula sum minus <code>sum(A)</code><br>Split → <code>left</code> grows, <code>right = total - left</code></p></article><div class="nextrow"><a class="next" href="#count">Next: Counting things ›</a></div></section><section class="view" id="count" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">3 of 10</span></nav><h2>Counting things</h2><p class="tag">Count each value once. Then every question is one quick lookup.</p><article class="card"><h3>Is X in the list?</h3><p>Python asks with <code>in</code>.<br><code>X in A</code> is already True or False. Return it.<br>Hidden cost: Python walks the whole list to answer.</p><pre><code>def solution(A, X):
+    return X in A</code></pre></article><article class="card"><h3>Different values: use a set</h3><p>A set keeps each value once. Repeats vanish.<br><code>len(set(A))</code> counts the different values.<br>Like <code>nunique()</code> in pandas.<br>A set also answers <code>v in s</code> instantly.</p><pre><code>def solution(A):
+    return len(set(A))</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [2, 1, 1, 2, 3, 1]
+print(len(set(A)))</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>The set is {1, 2, 3}. Three different values.</p></div></details><article class="card"><h3>The counting list</h3><p>Values are small whole numbers 1 to M.<br>Make a list of M + 1 zeros.<br>Use the value as the position: <code>count[v] += 1</code>.<br>After one pass, <code>count[v]</code> says how often v appears.<br>This is <code>value_counts()</code> by hand.</p><pre><code>count = [0] * (M + 1)
+for v in A:
+    count[v] += 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Values run 1 to M. Why `[0] * (M + 1)`, not `[0] * M`?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>So position M exists</b></p><p>M slots give positions 0 to M - 1. Value M needs one more.</p></div></details><article class="card"><h3>The most common value</h3><p><code>max(count)</code> is the biggest tally.<br><code>count.index(...)</code> finds which value owns it.<br><code>index</code> returns the first match. So a tie goes to the smaller value.</p><pre><code>def solution(A, M):
+    count = [0] * (M + 1)
+    for v in A:
+        count[v] += 1
+    return count.index(max(count))</code></pre></article><article class="card"><h3>Speed: count the steps</h3><p><code>v in A</code> checks every item. One step each.<br>Inside a loop over A, that is a loop inside a loop.<br>100,000 numbers times 100,000 is 10 billion steps. Too slow.<br><code>v in seen</code> on a set is one step.</p></article><article class="card"><h3>Spot a repeat: seen set</h3><p>Remember every value you have met in a set.<br>Before adding, ask if it is already there.<br>If yes, you found a repeat. Return at once.</p><pre><code>seen = set()
+for v in A:
+    if v in seen:
+        return True
+    seen.add(v)
+return False</code></pre></article><article class="card"><h3>All of 1 to X seen?</h3><p>A set never stores a value twice.<br>So <code>len(seen)</code> is how many different values we met.<br>When it reaches X, all of 1 to X are in.<br><code>enumerate</code> gives the position k with each value.</p><pre><code>seen = set()
+for k, v in enumerate(A):
+    seen.add(v)
+    if len(seen) == X:
+        return k
+return -1</code></pre></article><article class="card"><h3>FrogRiverOne</h3><p>Asks: leaves fall at second k on spot <code>A[k]</code>. When is every spot 1 to X covered?<br>Trick: the last card. Spots are values, seconds are positions.<br>Return -1 if it never happens.</p><pre><code>seen = set()
+for k, v in enumerate(A):
+    seen.add(v)
+    if len(seen) == X:
+        return k
+return -1</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>seen, A = set(), [1, 3, 1, 2, 3]
+for k, v in enumerate(A):
+    seen.add(v)
+    if len(seen) == 3: break
+print(k)</code></pre><span class="q">X is 3. What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>After position 3 the set is {1, 3, 2}. Size 3.</p></div></details><article class="card"><h3>PermCheck</h3><p>Asks: is A exactly the numbers 1 to N, each once? Return 1 or 0, not True or False.<br>Trick: N values, all between 1 and N, no repeats. That must be 1 to N.</p><pre><code>seen = set()
+for v in A:
+    if v &lt; 1 or v &gt; len(A) or v in seen:
+        return 0
+    seen.add(v)
+return 1</code></pre></article><article class="card"><h3>MissingInteger</h3><p>Asks: the smallest positive number missing from A.<br>Trick: put A in a set. Count up from 1 with a while loop.<br>The first number not in the set is the answer.<br>Negatives do no harm. k never reaches them.</p><pre><code>def solution(A):
+    present = set(A)
+    k = 1
+    while k in present:
+        k += 1
+    return k</code></pre></article><article class="card"><h3>MaxCounters: the slow way</h3><p>N counters start at 0. Value v means add 1 to counter v.<br>Value N + 1 means set all counters to the biggest.<br>Slow way: rebuild the whole list each time.<br>100,000 such moves is far too slow.</p><pre><code>for v in A:
+    if v == N + 1:
+        c = [max(c)] * N   # slow
+    else:
+        c[v - 1] += 1      # counter v</code></pre></article><article class="card"><h3>MaxCounters: the lazy max</h3><p>Trick: never touch every counter. Just two numbers.<br><code>base</code>: the floor all counters must reach.<br><code>top</code>: the tallest so far.<br>A max move sets <code>base = top</code>.<br>Lift a counter to <code>base</code> before adding.<br>At the end lift them all.</p><pre><code>for v in A:
+    if v == N + 1:
+        base = top
+    else:
+        c[v-1] = max(c[v-1], base) + 1
+        top = max(top, c[v-1])</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">MaxCounters: a max move arrives. What does the fast code do?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Sets base = top, touches no counter</b></p><p>One step. Counters are lifted later, only when touched.</p></div></details><details class="check"><summary><span class="lab">Quick check</span><span class="q">Earliest position by which every number 1 to K appeared in A. Which trick?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Seen set, stop when len is K</b></p><p>FrogRiverOne. The set reaches size K when all appeared.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>In list? → <code>X in A</code><br>Different values → <code>len(set(A))</code><br>Tallies → <code>count[v] += 1</code><br>Repeats → seen set<br>All seen → <code>len(seen) == X</code><br>Smallest missing → count from 1<br>MaxCounters → <code>base</code>, <code>top</code>, lift when touched</p></article><div class="nextrow"><a class="next" href="#prefix">Next: Running totals (prefix sums) ›</a></div></section><section class="view" id="prefix" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">4 of 10</span></nav><h2>Running totals (prefix sums)</h2><p class="tag">Store the running total once. Then any slice sum is one subtraction.</p><article class="card"><h3>Sum of a slice</h3><p>A slice is a piece of a list.<br><code>A[i:j]</code> is positions i up to j, not including j.<br><code>sum(A[i:j])</code> adds them up.<br>One step per item. Fine once, too slow many times.</p><pre><code>def solution(A, i, j):
+    return sum(A[i:j])</code></pre></article><article class="card"><h3>Build the running total</h3><p><code>pre[k]</code> is the sum of the first k items.<br><code>pre[0]</code> is 0. The last slot is the sum of everything.<br>It is <code>cumsum()</code> with a 0 in front.<br>Build it once.</p><pre><code>pre = [0]
+for x in A:
+    pre.append(pre[-1] + x)</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [2, 3, 7]
+pre = [0]
+for x in A:
+    pre.append(pre[-1] + x)
+print(pre)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>[0, 2, 5, 12]</b></p><p>Running totals: 0, then 2, 5, 12.</p></div></details><article class="card"><h3>Any slice sum: one subtraction</h3><p>Sum of <code>A[i..j]</code>, both ends included, is <code>pre[j+1] - pre[i]</code>.<br><code>pre[j+1]</code> holds everything up to j. <code>pre[i]</code> holds everything before i.<br>Trap: Codility slices include both ends. That is why j + 1.</p><pre><code>def solution(A, i, j):
+    pre = [0]
+    for x in A:
+        pre.append(pre[-1] + x)
+    return pre[j + 1] - pre[i]</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">You want A[2] + A[3] + A[4]. Which expression?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>pre[5] - pre[2]</b></p><p>i is 2, j is 4. So pre[j+1] - pre[i].</p></div></details><article class="card"><h3>Many questions: build once</h3><p>Codility gives queries as two lists P and Q.<br>Query k is the slice <code>A[P[k]..Q[k]]</code>.<br>Summing each slice again is 100,000 times 100,000 steps. Too slow.<br>Build <code>pre</code> once, before the loop. Each answer is one subtraction.</p><pre><code>pre = [0]
+for x in A:
+    pre.append(pre[-1] + x)
+res = []
+for p, q in zip(P, Q):   # P[k], Q[k]
+    res.append(pre[q + 1] - pre[p])</code></pre></article><article class="card"><h3>Counting with a running total</h3><p>A holds only 0s and 1s? The running total counts the 1s.<br><code>pre[k]</code> is how many 1s sit in the first k items.<br>Same code, new meaning: count anything in any slice.</p><pre><code>ones = [0]
+for x in A:
+    ones.append(ones[-1] + x)
+# 1s in A[i..j]: ones[j + 1] - ones[i]</code></pre></article><article class="card"><h3>PassingCars</h3><p>Asks: 0 is a car going east, 1 going west. Count pairs where a 0 comes before a 1. Over a billion? Return -1.<br>Trick: keep <code>zeros</code>, the 0s seen so far. Each 1 passes exactly <code>zeros</code> cars.</p><pre><code>zeros = total = 0
+for x in A:
+    if x == 0: zeros += 1
+    else: total += zeros
+    if total &gt; 1000000000: return -1
+return total</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>zeros = total = 0
+for x in [0, 1, 0, 1, 1]:
+    if x == 0: zeros += 1
+    else: total += zeros
+print(total)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>5</b></p><p>The first 1 passes one 0. The next two pass two each.</p></div></details><article class="card"><h3>Multiples up to B: no loop</h3><p>How many numbers from 1 to B divide by K?<br>Exactly <code>B // K</code>. They are K, 2K, 3K and so on.<br><code>//</code> is whole-number division.<br>B can be 2 billion, so a loop would never finish.</p><pre><code>def solution(B, K):
+    return B // K</code></pre></article><article class="card"><h3>CountDiv</h3><p>Asks: how many numbers from A to B divide by K?<br>Trick: <code>B // K</code> minus <code>A // K</code>.<br>That drops A itself. If A divides by K, add 1 back.<br>Trap: 0 divides by everything.</p><pre><code>def solution(A, B, K):
+    count = B // K - A // K
+    if A % K == 0:
+        count += 1
+    return count</code></pre></article><article class="card"><h3>One count list per letter</h3><p>A DNA string has letters A, C, G, T.<br>Keep a running count for each letter.<br><code>ch == &#39;A&#39;</code> is True or False. Adding it adds 1 or 0.<br>T is not needed. You will see why.</p><pre><code>cA, cC, cG = [0], [0], [0]
+for ch in S:
+    cA.append(cA[-1] + (ch == &#39;A&#39;))
+    cC.append(cC[-1] + (ch == &#39;C&#39;))
+    cG.append(cG[-1] + (ch == &#39;G&#39;))</code></pre></article><article class="card"><h3>GenomicRangeQuery</h3><p>Asks: letters score A 1, C 2, G 3, T 4. For each slice, the smallest score present.<br>Trick: a letter is in the slice when its count grew. Test A, then C, then G. Else it must be T.</p><pre><code>res = []
+for p, q in zip(P, Q):
+    if cA[q+1] - cA[p] &gt; 0: res.append(1)
+    elif cC[q+1] - cC[p] &gt; 0: res.append(2)
+    elif cG[q+1] - cG[p] &gt; 0: res.append(3)
+    else: res.append(4)</code></pre></article><article class="card"><h3>Average of a slice</h3><p>Average is sum divided by count.<br><code>A[i..j]</code> has <code>j - i + 1</code> items, not <code>j - i</code>. Off-by-one trap.<br>So divide <code>pre[j+1] - pre[i]</code> by <code>j - i + 1</code>.<br>Use <code>/</code> to get a decimal.</p><pre><code>def solution(A, i, j):
+    pre = [0]
+    for x in A:
+        pre.append(pre[-1] + x)
+    s = pre[j + 1] - pre[i]
+    return s / (j - i + 1)</code></pre></article><article class="card"><h3>MinAvgTwoSlice</h3><p>Asks: the start of the slice with the smallest average. Length at least 2.<br>Trick: any long slice splits into pairs and triples. One piece has an average no bigger than the whole.<br>So check only pairs and triples.</p><pre><code>best, start = (A[0] + A[1]) / 2, 0
+for i in range(len(A) - 1):
+    a = (A[i] + A[i+1]) / 2
+    if i + 2 &lt; len(A):
+        a = min(a, (A[i]+A[i+1]+A[i+2])/3)
+    if a &lt; best: best, start = a, i</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">MinAvgTwoSlice: which slice lengths must you check?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Only 2 and 3</b></p><p>Longer slices split into pairs and triples. One piece is as good.</p></div></details><details class="check"><summary><span class="lab">Quick check</span><span class="q">For 50,000 slices, count the negative numbers in each. Which trick?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Running count of a 0/1 list</b></p><p>Mark negatives as 1. Build once. Each answer is one subtraction.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Build → <code>pre.append(pre[-1] + x)</code><br>Slice A[i..j] → <code>pre[j+1] - pre[i]</code><br>Queries → build once<br>Count in slices → 0/1 total<br>PassingCars → count <code>zeros</code>, cap 1 billion<br>CountDiv → <code>B//K - A//K</code>, fix A<br>MinAvgTwoSlice → pairs, triples</p></article><div class="nextrow"><a class="next" href="#sort">Next: Sorting &amp; sets ›</a></div></section><section class="view" id="sort" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">5 of 10</span></nav><h2>Sorting &amp; sets</h2><p class="tag">Sort once, then read answers off positions and neighbours. Use a set to drop repeats.</p><article class="card"><h3>Sort once, then read spots</h3><p>Sorting puts the numbers in order, smallest first.<br>After that, answers sit at fixed spots.<br><code>S[0]</code> is the smallest. <code>S[-1]</code> is the biggest.<br><code>S[1]</code> is second smallest. <code>S[-2]</code> is second biggest.<br>Most tasks here start with one sort.</p><pre><code>S = sorted(A)
+print(S[0], S[-1])  # smallest, biggest</code></pre></article><article class="card"><h3>sorted makes a new list</h3><p><code>sorted(A)</code> gives back a new list, in order.<br><code>A</code> itself does not change.<br>Want biggest first? Add <code>reverse=True</code>.<br>Think <code>df.sort_values()</code>, but for a plain list.</p><pre><code>S = sorted(A)
+D = sorted(A, reverse=True)  # biggest first</code></pre></article><article class="card"><h3>Trap: .sort() returns None</h3><p><code>A.sort()</code> sorts <code>A</code> in place and gives back <code>None</code>.<br>So <code>return A.sort()</code> returns nothing.<br>And <code>B = A.sort()</code> makes <code>B</code> equal <code>None</code>.<br>Use <code>sorted(A)</code> when you want the result.<br>Use <code>A.sort()</code> alone on its own line.</p><pre><code>A = [3, 1, 2]
+S = sorted(A)  # S is [1, 2, 3]
+A.sort()       # A is now [1, 2, 3]
+B = A.sort()   # B is None</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [3, 1, 2]
+B = A.sort()
+print(B)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>None</b></p><p>.sort() changes A in place and gives back None.</p></div></details><article class="card"><h3>Why sort first: count steps</h3><p>Sorting 100,000 numbers takes about 2 million steps. Fast enough.<br>A loop inside a loop is 10 billion steps. Too slow.<br>So sort once, then do one simple loop.<br>Sorted neighbours tell you most of what you need.</p></article><article class="card"><h3>Distinct: count different values</h3><p>Distinct asks: how many different numbers are in <code>A</code>?<br>Trick: a set keeps each value once. Repeats vanish.<br><code>len(set(A))</code> is the answer.<br>Like <code>nunique()</code> in pandas.<br>An empty list gives 0 for free.</p><pre><code>def solution(A):
+    return len(set(A))</code></pre></article><article class="card"><h3>A set answers &quot;in&quot; fast</h3><p><code>x in B</code> on a list reads the whole list.<br>Inside a loop that is too slow.<br><code>x in set(B)</code> is one step.<br>Build the set once, before the loop.<br>Shared values: <code>set(A) &amp; set(B)</code>.</p><pre><code>seen = set(B)
+count = 0
+for x in A:
+    if x in seen:
+        count += 1</code></pre></article><article class="card"><h3>Equal values become neighbours</h3><p>After sorting, equal values sit side by side.<br>One check finds every repeat: <code>A[i] == A[i - 1]</code>.<br>Smallest repeated value? The first equal pair gives it.<br>Start the loop at 1, not 0.</p><pre><code>A = sorted(A)
+for i in range(1, len(A)):
+    if A[i] == A[i - 1]:
+        return A[i]  # first repeat
+return -1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">A is sorted. Where do two equal values end up?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Right next to each other</b></p><p>Sorting groups equal values, so one neighbour check finds every repeat.</p></div></details><article class="card"><h3>MaxProductOfThree: two negatives win</h3><p>MaxProductOfThree asks: the biggest product of any three numbers.<br>Trick: the top three usually win.<br>But two negatives multiply to a positive.<br>So the two smallest times the biggest can beat them.<br>Work out both. Return the bigger.</p><pre><code>def solution(A):
+    S = sorted(A)
+    top = S[-1] * S[-2] * S[-3]
+    neg = S[0] * S[1] * S[-1]
+    return max(top, neg)</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>S = sorted([-10, -10, 1, 2, 3])
+top = S[-1] * S[-2] * S[-3]
+neg = S[0] * S[1] * S[-1]
+print(max(top, neg))</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>300</b></p><p>Top three give 6. The two negatives times 3 give 300.</p></div></details><article class="card"><h3>Triangle: test three neighbours</h3><p>Triangle asks: can three numbers in <code>A</code> be triangle sides?<br>Rule: two shorter sides must add to more than the longest.<br>Trick: sort. If a triangle exists, three neighbours form one.<br>Test every neighbour triple.</p><pre><code>def solution(A):
+    A = sorted(A)
+    for i in range(len(A) - 2):
+        if A[i] + A[i + 1] &gt; A[i + 2]:
+            return 1
+    return 0</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Triangle: A is sorted. Which triples do you test?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Every three neighbours</b></p><p>If a triangle exists, some three neighbours in sorted order form one.</p></div></details><article class="card"><h3>Discs: what each one covers</h3><p>NumberOfDiscIntersections asks: how many pairs of discs touch?<br>Disc i sits at i with radius <code>A[i]</code>.<br>So it covers from <code>i - A[i]</code> to <code>i + A[i]</code>.<br>Two discs touch when their ranges overlap.<br>Every pair is too slow.</p><pre><code>left = i - A[i]
+right = i + A[i]</code></pre></article><article class="card"><h3>Discs: sort both ends, sweep</h3><p>Trick: sort all left ends and all right ends.<br>Walk the right ends in order.<br><code>j</code> counts discs started so far.<br><code>k + 1</code> have already ended, this one too.<br>The rest pair with it.<br>Over 10,000,000? Return -1.</p><pre><code>L = sorted(i - A[i] for i in range(len(A)))
+R = sorted(i + A[i] for i in range(len(A)))
+j = total = 0
+for k, r in enumerate(R):
+    while j &lt; len(L) and L[j] &lt;= r: j += 1
+    total += j - k - 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Disc sweep: j discs started, k + 1 ended. How many new pairs?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>j - k - 1</b></p><p>The k + 1 ended discs add no new pairs.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Order → <code>sorted(A)</code>, not <code>A.sort()</code><br>Different values → <code>len(set(A))</code><br>Repeats → sorted neighbours<br>Product of three → top three vs two negatives<br>Triangle → sort, test three neighbours<br>Discs → sort ends, sweep, <code>j - k - 1</code></p></article><div class="nextrow"><a class="next" href="#stack">Next: Stacks &amp; queues ›</a></div></section><section class="view" id="stack" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">6 of 10</span></nav><h2>Stacks &amp; queues</h2><p class="tag">A list used from one end remembers what is still open. Brackets, fish and walls become one pass.</p><article class="card"><h3>A list is a stack</h3><p>A stack is a pile of plates.<br>You add on top and take from the top.<br>In Python a plain list is a stack.<br><code>append</code> adds to the end.<br><code>pop()</code> removes the last item and gives it back.</p><pre><code>stack = []
+stack.append(1)
+stack.append(2)
+top = stack.pop()  # 2, stack is [1]</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>stack = []
+for x in [1, 2, 3]:
+    stack.append(x)
+print(stack.pop(), stack)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3 [1, 2]</b></p><p>pop() removes and returns the last item. The list keeps [1, 2].</p></div></details><article class="card"><h3>Trap: an empty stack crashes</h3><p><code>stack[-1]</code> reads the top without removing it.<br>But an empty list has no top.<br><code>stack[-1]</code> and <code>stack.pop()</code> both crash when empty.<br>So check first.<br><code>if stack:</code> is true only when it has items.</p><pre><code>if stack:
+    top = stack[-1]
+while stack and stack[-1] &gt; x:
+    stack.pop()</code></pre></article><article class="card"><h3>A queue uses deque</h3><p>A queue is a line at a shop.<br>First in, first out.<br>Trap: <code>list.pop(0)</code> moves every item along. Too slow.<br>Use <code>deque</code>. <code>append</code> joins at the back.<br><code>popleft</code> serves the front. Both are one step.</p><pre><code>from collections import deque
+q = deque()
+q.append(5)          # join the back
+front = q.popleft()  # serve the front</code></pre></article><article class="card"><h3>A stack remembers open things</h3><p>A stack remembers what is still open.<br>Push when something opens.<br>Pop when it closes.<br>Each item goes on once, off once.<br>100,000 items: about 200,000 steps. Fast enough.<br>A loop in a loop is 10 billion. Too slow.</p></article><article class="card"><h3>Nesting: count the balance</h3><p>Nesting asks: is a string of <code>(</code> and <code>)</code> nested right?<br>Trick: one number is enough.<br>Add 1 for <code>(</code>, take 1 for <code>)</code>.<br>Never below zero, and zero at the end.<br>Return 1 or 0, not True or False.</p><pre><code>def solution(S):
+    bal = 0
+    for c in S:
+        bal += 1 if c == &quot;(&quot; else -1
+        if bal &lt; 0: return 0
+    return 1 if bal == 0 else 0</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">S = &quot;())(&quot; ends with balance 0. What does Nesting return?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>0, balance dropped below zero</b></p><p>At the third character the balance is -1, so fail early.</p></div></details><article class="card"><h3>Match a closer to its opener</h3><p>With three bracket kinds, one number is not enough.<br>You must know which opener is waiting.<br>A dict maps each closer to its opener.<br><code>c in pair</code> means c is a closer.<br>Anything else is an opener.</p><pre><code>pair = {&quot;)&quot;: &quot;(&quot;, &quot;]&quot;: &quot;[&quot;, &quot;}&quot;: &quot;{&quot;}
+if c in pair:
+    need = pair[c]  # the matching opener</code></pre></article><article class="card"><h3>Brackets: push openers, pop closers</h3><p>Brackets asks: is a string of <code>()[]{}</code> nested right?<br>Trick: push every opener.<br>At a closer, pop. It must match.<br>Empty stack at a closer means 0.<br>Leftovers at the end mean 0.<br><code>pair</code> is the dict above.</p><pre><code>stack = []
+for c in S:
+    if c not in pair: stack.append(c)
+    elif not stack: return 0
+    elif stack.pop() != pair[c]: return 0
+return 1 if not stack else 0</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>pair = {&quot;)&quot;: &quot;(&quot;, &quot;]&quot;: &quot;[&quot;, &quot;}&quot;: &quot;{&quot;}
+stack = [&quot;(&quot;, &quot;[&quot;]
+print(stack.pop() == pair[&quot;)&quot;])</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>False</b></p><p>The top is &quot;[&quot; but &quot;)&quot; needs &quot;(&quot;. Brackets returns 0.</p></div></details><article class="card"><h3>Fish: who meets whom</h3><p>Fish swim in a river, in a line.<br>A fish going down meets every upstream fish after it.<br>When two meet, the bigger eats the smaller.<br>All sizes differ.<br>Two fish? Compare sizes. Many fish? Use a stack.</p></article><article class="card"><h3>Fish: stack the downstream sizes</h3><p>Fish asks: how many fish survive?<br>Size <code>A[i]</code>, direction <code>B[i]</code>: 1 down, 0 up.<br>Trick: stack the sizes of fish going down.<br>An upstream fish eats smaller ones off the top.<br>Empty stack? It lives. Answer <code>alive + len(st)</code>.</p><pre><code>st, alive = [], 0
+for s, d in zip(A, B):
+    if d == 1: st.append(s)
+    else:
+        while st and st[-1] &lt; s: st.pop()
+        if not st: alive += 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Fish: an upstream fish arrives and the stack is empty. What happens?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>It survives, add 1</b></p><p>No fish ahead swims towards it, so it never meets one.</p></div></details><article class="card"><h3>StoneWall: stack of open blocks</h3><p>StoneWall asks: fewest blocks for a wall of heights <code>H</code>.<br>Trick: stack the heights of open blocks.<br>At height h, pop every taller block.<br>A taller block cannot go on.<br>Top not h? Start a new block, count it.</p><pre><code>st, blocks = [], 0
+for h in H:
+    while st and st[-1] &gt; h: st.pop()
+    if not st or st[-1] != h:
+        st.append(h)
+        blocks += 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">StoneWall: heights [8, 8, 5, 7, 5]. How many blocks?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>Blocks start at 8, 5 and 7. The last 5 reuses the open 5.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Top → <code>stack[-1]</code>, guard empty<br>Oldest first → <code>deque.popleft()</code><br>Nesting → balance never below 0, ends 0<br>Brackets → push openers, pop must match<br>Fish → stack down sizes, up pops smaller<br>StoneWall → pop taller, count new tops</p></article><div class="nextrow"><a class="next" href="#window">Next: Sliding window ›</a></div></section><section class="view" id="window" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">7 of 10</span></nav><h2>Sliding window</h2><p class="tag">Answer questions about every run of neighbours by moving a window, not rebuilding it.</p><article class="card"><h3>A window is a slice</h3><p>A window is a few numbers side by side in a list.<br><code>A[1:4]</code> takes spots 1, 2 and 3. It stops before 4.<br>In pandas this is rolling. Here we move it by hand.</p><pre><code>A = [1, 2, 3, 4, 5]
+A[1:4]        # [2, 3, 4]
+sum(A[1:4])   # 9</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [1, 2, 3, 4, 5]
+print(sum(A[2:4]))</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>7</b></p><p>A[2:4] is [3, 4]. Their sum is 7.</p></div></details><article class="card"><h3>Too slow: add every window again</h3><p>Summing each window from scratch repeats work.<br>A loop inside a loop on 100,000 numbers is 10 billion steps. Too slow.<br>The next window shares most numbers with this one.<br>Do not add them twice.</p><pre><code>for P in range(len(A) - K + 1):
+    total = sum(A[P:P + K])   # too slow</code></pre></article><article class="card"><h3>Slide: add one, drop one</h3><p>Move the window one step right.<br>One number comes in on the right. One leaves on the left.<br>Add the new one, take away the old one.<br>The total stays right and you never re-add.</p><pre><code>A = [1, 2, 3, 4, 5]
+total = 1 + 2       # [1, 2] = 3
+total += 3 - 1      # [2, 3] = 5
+total += 4 - 2      # [3, 4] = 7
+total += 5 - 3      # [4, 5] = 9</code></pre></article><article class="card"><h3>The fixed window code</h3><p>Sum the first window once. Then slide.<br><code>A[P + K]</code> comes in, <code>A[P]</code> goes out.<br>Start <code>best</code> from the first window, not from 0.<br>Sums can be negative, so 0 would be wrong.</p><pre><code>total = sum(A[:K])
+best = total            # not 0
+for P in range(len(A) - K):
+    total += A[P + K] - A[P]
+    best = max(best, total)</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">The window slides one step right. What changes in the running total?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Add new right number, drop old left</b></p><p>One number comes in on the right and one leaves on the left.</p></div></details><details class="check"><summary><span class="lab">What prints?</span><pre><code>A = [1, 3, 2, 6, -1, 4]
+total = sum(A[:3])
+for P in range(3):
+    total += A[P + 3] - A[P]
+print(total)</code></pre><span class="q">A window of length 3 slides to the end. What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>9</b></p><p>The last window is [6, -1, 4]. Its sum is 9.</p></div></details><article class="card"><h3>Caterpillar: front moves, back catches up</h3><p>Now the length is not fixed.<br>The front moves right and adds a number.<br>If the sum gets too big, the back catches up.<br>It drops numbers until the window fits again.<br>Both ends only ever move right.</p><pre><code># A = [3, 1, 2, 4], sum at most 5
+# front 0: [3]           ok
+# front 1: [3, 1]        ok
+# front 2: [3, 1, 2] = 6 drop 3 -&gt; [1, 2]
+# front 3: [1, 2, 4] = 7 drop 1, 2 -&gt; [4]</code></pre></article><article class="card"><h3>The caterpillar code</h3><p>Longest window with sum at most <code>S</code>.<br>Start <code>total</code>, <code>back</code> and <code>best</code> at 0.<br>The while loop is the back catching up.<br>Window length is <code>front - back + 1</code>.<br>Numbers must be positive, so dropping always helps.</p><pre><code>for front in range(len(A)):
+    total += A[front]
+    while total &gt; S:
+        total -= A[back]
+        back += 1
+    best = max(best, front - back + 1)</code></pre></article><article class="card"><h3>Why it is fast enough</h3><p>A loop inside a loop looks slow. It is not.<br>The front only moves right, once per number.<br>The back only moves right too, at most once per number.<br>About two moves per number in total. Fast enough.</p><pre><code># front: at most len(A) moves, ever
+# back:  at most len(A) moves, ever</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">The caterpillar has a while inside a for. Why is it still fast enough?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Both ends only move right, once per number</b></p><p>Count moves, not loops. Front and back each move at most len(A) times.</p></div></details><article class="card"><h3>Count slices, do not max</h3><p>Once the back catches up, the window fits.<br>Every shorter slice ending at <code>front</code> fits too.<br>They start at <code>back</code>, <code>back + 1</code>, up to <code>front</code>.<br>That is <code>front - back + 1</code> slices. Add it to a counter.</p><pre><code>    count += front - back + 1
+# A = [1, 2, 3], sum at most 3
+# front 0: [1]        adds 1
+# front 1: [1, 2]     adds 2
+# front 2: [3]        adds 1  -&gt; 4 slices</code></pre></article><article class="card"><h3>CountDistinctSlices</h3><p>Count slices with no repeated value.<br>Trick: the window state is a set <code>seen</code>, not a sum.<br>Before adding <code>A[front]</code>, drop from the back while it is inside.<br>Then count <code>front - back + 1</code>. Return <code>min(count, 1000000000)</code>.</p><pre><code>for front in range(len(A)):
+    while A[front] in seen:
+        seen.remove(A[back])
+        back += 1
+    seen.add(A[front])
+    count += front - back + 1</code></pre></article><article class="card"><h3>AbsDistinct</h3><p>Sorted list, numbers can be negative. Count the different absolute values.<br>Trick: two pointers start at both ends.<br>The biggest absolute value is always at an end.<br>Take it, count it once, skip all its copies.</p><pre><code>l, r, count = 0, len(A) - 1, 0
+while l &lt;= r:
+    v = max(abs(A[l]), abs(A[r]))
+    count += 1
+    while l &lt;= r and abs(A[l]) == v: l += 1
+    while l &lt;= r and abs(A[r]) == v: r -= 1</code></pre></article><article class="card"><h3>MinAbsSumOfTwo</h3><p>Smallest <code>abs(A[p] + A[q])</code>. A number may pair with itself.<br>Trick: sort, then two end pointers.<br>Sum below zero: move <code>l</code> up. Otherwise move <code>r</code> down.<br>Keep the smallest abs seen. Loop while <code>l &lt;= r</code>.</p><pre><code>A = sorted(A)
+l, r, best = 0, len(A) - 1, abs(2 * A[0])
+while l &lt;= r:
+    best = min(best, abs(A[l] + A[r]))
+    if A[l] + A[r] &lt; 0: l += 1
+    else: r -= 1</code></pre></article><article class="card"><h3>CountTriangles</h3><p>Count triples <code>P &lt; Q &lt; R</code> forming a triangle.<br>Trick: sort, then only <code>A[P] + A[Q] &gt; A[R]</code> matters.<br>Fix <code>P</code>, move <code>Q</code> right. <code>R</code> never moves back.<br>Every index between them works: <code>R - Q - 1</code>.</p><pre><code>for P in range(N - 2):
+    R = P + 2
+    for Q in range(P + 1, N - 1):
+        while R &lt; N and A[P] + A[Q] &gt; A[R]:
+            R += 1
+        count += R - Q - 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Which pattern fits: count the slices of positive numbers with sum at most S?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Caterpillar, add front - back + 1</b></p><p>The length is not fixed, so the caterpillar settles at each front.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Fixed window → add one, drop one.<br>Longest slice → drop while bad.<br>Count slices → add <code>front - back + 1</code>.<br>No repeats → a set.<br>Sorted pairs → two end pointers.<br>Triangles → R never moves back.</p></article><div class="nextrow"><a class="next" href="#lead">Next: Leader &amp; best slice ›</a></div></section><section class="view" id="lead" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">8 of 10</span></nav><h2>Leader &amp; best slice</h2><p class="tag">Find the value that owns more than half the list, and the run of neighbours with the biggest sum.</p><article class="card"><h3>A leader is more than half</h3><p>The leader is the value that fills more than half the list.<br>8 numbers need 5 copies. 4 out of 8 is not enough.<br>In code: <code>count &gt; len(A) // 2</code>.<br>At most one value can do this.</p><pre><code>A = [3, 4, 3, 2, 3]
+A.count(3)                 # 3
+len(A) // 2                # 2
+A.count(3) &gt; len(A) // 2   # True, leader</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">A has 8 numbers and the value 3 appears 4 times. Is 3 the leader?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>No, 4 is exactly half</b></p><p>len(A) // 2 is 4. The count must be more than 4.</p></div></details><article class="card"><h3>Count with a dict</h3><p>In pandas you would use value_counts.<br>In plain Python, use a dict.<br><code>counts.get(v, 0) + 1</code> adds one, even the first time.<br>Then find the value with count over half.<br>It works, but it needs extra memory.</p><pre><code>counts = {}
+for v in A:
+    counts[v] = counts.get(v, 0) + 1
+for v, c in counts.items():
+    if c &gt; len(A) // 2:
+        return v</code></pre></article><article class="card"><h3>One guess and a size</h3><p>Find a leader guess with two variables.<br>Same value as <code>cand</code>: size goes up one.<br>Different value: size goes down one.<br>Size is 0: the next value becomes <code>cand</code>.<br>Whatever is left at the end is the guess.</p><pre><code>cand, size = -1, 0
+for v in A:
+    if size == 0: cand, size = v, 1
+    elif v == cand: size += 1
+    else: size -= 1</code></pre></article><article class="card"><h3>Why the leader survives</h3><p>Each size down step throws out a pair of different values.<br>The leader has more copies than all the others together.<br>So it can never be thrown out completely.<br>Trap: with no leader, <code>cand</code> is only a guess.</p><pre><code># [3, 4, 3, 2, 3]
+# pair (3, 4) out, pair (3, 2) out
+# one 3 is left -&gt; cand = 3</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>cand, size = -1, 0
+for v in [2, 2, 1, 1, 3]:
+    if size == 0: cand, size = v, 1
+    else: size += 1 if v == cand else -1
+print(cand)</code></pre><span class="q">No value is a leader here. What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>The two 2s cancel the two 1s. Then 3 becomes cand.</p></div></details><article class="card"><h3>Always check the guess</h3><p>After the loop, count <code>cand</code> for real.<br>Return it only if <code>A.count(cand) &gt; len(A) // 2</code>.<br>Otherwise return -1.<br>Guess plus check is the whole leader trick. Fast enough, no extra memory.</p><pre><code>if A.count(cand) &gt; len(A) // 2:
+    return cand
+return -1</code></pre></article><article class="card"><h3>Dominator</h3><p>Return any index of the leader, or -1.<br>Trick: guess plus check, then <code>A.index(cand)</code>.<br>An empty list gives -1 on its own.</p><pre><code>cand, size = -1, 0
+for v in A:
+    if size == 0: cand, size = v, 1
+    else: size += 1 if v == cand else -1
+ok = A.count(cand) &gt; len(A) // 2
+return A.index(cand) if ok else -1</code></pre></article><article class="card"><h3>EquiLeader</h3><p>Count splits <code>S</code> where both sides share the same leader.<br>Trick: that value is the leader of the whole list.<br>Find and check it, else return 0.<br>Walk <code>S</code> with a running <code>left</code> count. Right is <code>total - left</code>.</p><pre><code>total, left, equi = A.count(lead), 0, 0
+for S in range(N):
+    if A[S] == lead: left += 1
+    ok_l = left &gt; (S + 1) // 2
+    ok_r = total - left &gt; (N - S - 1) // 2
+    if ok_l and ok_r: equi += 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">EquiLeader: the left side has S + 1 numbers and L leaders. Which test?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>L &gt; (S + 1) // 2</b></p><p>A leader needs strictly more than half of its own side.</p></div></details><article class="card"><h3>Min so far</h3><p>Now slices. Keep one number that sums up everything to the left.<br><code>min_so_far</code> is the smallest value seen so far.<br>It only ever goes down. In pandas this is cummin.</p><pre><code>min_so_far = A[0]
+for v in A:
+    min_so_far = min(min_so_far, v)
+# [5, 3, 4, 1, 2] -&gt; 5, 3, 3, 1, 1</code></pre></article><article class="card"><h3>MaxProfit</h3><p>Prices by day. Buy once, sell later. Best profit, or 0.<br>Trick: sell today, buy at <code>min_so_far</code>.<br>Profit first, then let today join the min.<br>Swap those two lines and you buy and sell the same day.</p><pre><code>best = 0
+min_so_far = A[0] if A else 0
+for price in A:
+    best = max(best, price - min_so_far)
+    min_so_far = min(min_so_far, price)
+return best</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>best, low = 0, 9
+for price in [9, 1, 5, 0, 2]:
+    best = max(best, price - low)
+    low = min(low, price)
+print(best)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>4</b></p><p>Buy at 1, sell at 5. The later 0 only reaches 2.</p></div></details><article class="card"><h3>Best slice ending here</h3><p>A slice is a run of neighbours.<br>Best slice ending at <code>i</code>: start fresh, or extend the last one.<br>One line: <code>here = max(v, here + v)</code>.<br>A negative past only hurts, so max drops it.</p><pre><code># A    = [3, 2, -6, 4, 0]
+# here =  3, 5, -1, 4, 4</code></pre></article><article class="card"><h3>MaxSliceSum</h3><p>Largest sum of any non-empty slice.<br>Trick: the answer is the biggest <code>here</code>.<br>Trap: start <code>best</code> at <code>A[0]</code>, not 0.<br>All negatives: the answer is the biggest single number, which is negative.</p><pre><code>here = best = A[0]
+for v in A[1:]:
+    here = max(v, here + v)
+    best = max(best, here)
+return best</code></pre></article><article class="card"><h3>MaxDoubleSliceSum</h3><p>Pick <code>X &lt; Y &lt; Z</code>. Sum what sits between them.<br>Trick: <code>L[i]</code> is the best slice ending at <code>i</code>, may be empty.<br><code>R[i]</code> mirrors it from the right. Try every middle <code>Y</code>.<br>Start <code>L</code>, <code>R</code>, <code>best</code> at zero.</p><pre><code>for i in range(1, N):
+    L[i] = max(0, L[i - 1] + A[i])
+for i in range(N - 2, -1, -1):
+    R[i] = max(0, R[i + 1] + A[i])
+for Y in range(1, N - 1):
+    best = max(best, L[Y - 1] + R[Y + 1])</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Which pattern fits: largest sum of a run of neighbours, values may be negative?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Best slice ending here, best = A[0]</b></p><p>The best slice is the biggest here. A[0] keeps all-negatives right.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Leader → over half.<br>Find it → guess, size, then check.<br>EquiLeader → left count, test both sides.<br>MaxProfit → price minus min so far.<br>MaxSliceSum → <code>max(v, here + v)</code>.<br>Double slice → L, R, join at Y.</p></article><div class="nextrow"><a class="next" href="#bsearch">Next: Binary search &amp; greedy ›</a></div></section><section class="view" id="bsearch" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">9 of 10</span></nav><h2>Binary search &amp; greedy</h2><p class="tag">Throw away half the list per look, or take the obvious choice and never look back.</p><article class="card"><h3>Look in the middle</h3><p>A sorted list. Want to know if X is in it. Look at the middle item. X is smaller: X must be on the left. X is bigger: on the right. One look throws away half the list.</p><pre><code>mid = len(A) // 2
+if X == A[mid]: print(&#39;found&#39;)
+elif X &lt; A[mid]: print(&#39;look left&#39;)
+else: print(&#39;look right&#39;)</code></pre></article><article class="card"><h3>Why it is fast enough</h3><p>Checking every item of 1,000,000 numbers is 1,000,000 steps. Too slow for many searches. Halving takes about 20 looks. Fast enough. Doubling the list adds just one more look.</p></article><article class="card"><h3>The lo, hi, mid loop</h3><p><code>lo</code> and <code>hi</code> fence the part that may still hold X. Look at <code>mid</code>. Found: return it. X is bigger: move <code>lo</code> past <code>mid</code>. X is smaller: move <code>hi</code> below <code>mid</code>. Loop ends with nothing: return -1.</p><pre><code>lo, hi = 0, len(A) - 1
+while lo &lt;= hi:
+    mid = (lo + hi) // 2
+    if A[mid] == X: return mid
+    if A[mid] &lt; X: lo = mid + 1
+    else: hi = mid - 1</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">A sorted list has 1,000 items. At most how many looks?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>About 10</b></p><p>Each look halves the list. 1,000 halves down to 1 in 10 looks.</p></div></details><article class="card"><h3>Trap: step past mid</h3><p>With <code>lo &lt;= hi</code>, always move past <code>mid</code>. Write <code>hi = mid - 1</code> and <code>lo = mid + 1</code>. Writing <code>hi = mid</code> can loop forever. Also use <code>//</code>, not <code>/</code>. A decimal index is an error.</p></article><article class="card"><h3>First spot not below X</h3><p>Often you want the first index with <code>A[i] &gt;= X</code>. It works with repeats. Three changes. Loop while <code>lo &lt; hi</code>. Start <code>hi = len(A)</code>. Go left with <code>hi = mid</code>. The answer is <code>lo</code>.</p><pre><code>lo, hi = 0, len(A)
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if A[mid] &lt; X: lo = mid + 1
+    else: hi = mid
+return lo</code></pre></article><article class="card"><h3>Count copies with bisect</h3><p>Python has this built in. <code>bisect_left</code> gives the first spot not below X. <code>bisect_right</code> gives the first spot above X. Subtract them to count the copies of X. The list must be sorted first.</p><pre><code>import bisect
+def count(A, X):
+    r = bisect.bisect_right(A, X)
+    return r - bisect.bisect_left(A, X)</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>import bisect
+A = [1, 2, 2, 2, 3]
+r = bisect.bisect_right(A, 2)
+print(r - bisect.bisect_left(A, 2))</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>The first 2 is at index 1, the first 3 at 4.</p></div></details><article class="card"><h3>Search the answer itself</h3><p>Sometimes there is no list. The candidates are the answers: 0, 1, 2, up to N. Write <code>works(value)</code>: True or False. If a value works, every bigger value must work too. The loop below finds the first True.</p><pre><code>lo, hi = smallest, biggest
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if works(mid): hi = mid    # try smaller
+    else: lo = mid + 1         # go bigger
+return lo</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">For search on the answer, what must `works()` promise?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Once True, True for all bigger values</b></p><p>Only a one-way switch, no then yes, keeps the answers sorted.</p></div></details><article class="card"><h3>The greedy block count</h3><p>Can A be cut into K blocks, each sum at most <code>cap</code>? Greedy: keep adding to the block. Would the next item go over? Start a new block. Count the blocks. True if at most K. This is <code>works</code>.</p><pre><code>blocks, cur = 1, 0
+for a in A:
+    if cur + a &gt; cap:
+        blocks, cur = blocks + 1, 0
+    cur += a
+return blocks &lt;= K</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>blocks, cur = 1, 0
+for a in [2, 1, 5, 1, 2, 2, 2]:
+    if cur + a &gt; 6: blocks, cur = blocks + 1, 0
+    cur += a
+print(blocks)</code></pre><span class="q">Blocks may sum to at most 6. What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>3</b></p><p>[2, 1] then [5, 1] then [2, 2, 2]. Three blocks.</p></div></details><article class="card"><h3>MinMaxDivision</h3><p>Task: cut A into K blocks, side by side. Make the biggest block sum as small as possible. Trick: the answer is a cap. Search caps from <code>max(A)</code> to <code>sum(A)</code>. Test each cap with the greedy block count.</p><pre><code>lo, hi = max(A), sum(A)
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if works(A, K, mid): hi = mid
+    else: lo = mid + 1
+return lo</code></pre></article><article class="card"><h3>Greedy: grab now, never undo</h3><p>Greedy means take the best choice now and never look back. Right only when that choice never hurts later. Coins 1, 3 and 4, amount 6. Greedy takes 4, 1, 1. But 3 and 3 is better.</p></article><article class="card"><h3>TieRopes</h3><p>Task: ropes in a row, lengths in A. Tie neighbours together. Return the most ropes of length at least K. Trick: add lengths left to right. Reaching K: count one rope and start fresh. Extra length is never needed.</p><pre><code>count, length = 0, 0
+for a in A:
+    length += a
+    if length &gt;= K:
+        count, length = count + 1, 0
+return count</code></pre></article><article class="card"><h3>MaxNonoverlappingSegments</h3><p>Task: segments from <code>A[i]</code> to <code>B[i]</code>, sorted by end. Pick the most that share no point. Trick: take a segment when it starts after the last taken end. Ending early leaves the most room. Touching counts as overlap.</p><pre><code>count, end = 0, -1
+for i in range(len(A)):
+    if A[i] &gt; end:
+        count += 1
+        end = B[i]
+return count</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Segments 1 to 5 and 5 to 9. How many can you take?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>1</b></p><p>They share point 5. Start 5 &gt; end 5 is False, so skip.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Find X → lo, hi, mid.<br>Count copies → bisect right minus left.<br>Smallest that works → search the answers.<br>MinMaxDivision → search cap, greedy blocks.<br>TieRopes → cut at length K.<br>Segments → take if start &gt; last end.</p></article><div class="nextrow"><a class="next" href="#numbers">Next: Primes, gcd &amp; Fibonacci ›</a></div></section><section class="view" id="numbers" hidden><nav class="top"><a href="#" class="back">‹ Topics</a><span class="where">10 of 10</span></nav><h2>Primes, gcd &amp; Fibonacci</h2><p class="tag">Divisors up to the square root, a sieve for many primes at once, a remainder loop for gcd, two numbers for Fibonacci.</p><article class="card"><h3>Divisors come in pairs</h3><p><code>N % D</code> is the remainder. Zero means D divides N. Divisors come in pairs: <code>i</code> with <code>N // i</code>. One of each pair is at most the square root. So loop while <code>i * i &lt;= N</code>.</p><pre><code>i = 1
+while i * i &lt;= N:
+    if N % i == 0:
+        print(i, N // i)    # a pair
+    i += 1</code></pre></article><article class="card"><h3>Trap: no float square root</h3><p>Every D up to 2 billion is 2 billion steps. Too slow. Up to the square root is 46,000 steps. Fast enough. Do not use <code>math.sqrt</code>, floats can round wrong. <code>i * i &lt;= N</code> uses only whole numbers.</p></article><article class="card"><h3>CountFactors</h3><p>Task: how many divisors does N have? N up to 2 billion. Trick: each <code>i</code> found counts 2, itself and <code>N // i</code>. When <code>i * i == N</code> the partner is <code>i</code> itself. Then count 1.</p><pre><code>count, i = 0, 1
+while i * i &lt;= N:
+    if N % i == 0:
+        count += 1 if i * i == N else 2
+    i += 1
+return count</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>count = 0
+for i in range(1, 7):
+    if 36 % i == 0:
+        count += 1 if i * i == 36 else 2
+print(count)</code></pre><span class="q">Counting divisors of 36. What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>9</b></p><p>Four pairs give 8. 6 pairs with itself, so add only 1.</p></div></details><article class="card"><h3>MinPerimeterRectangle</h3><p>Task: a rectangle with whole-number sides has area N. Return the smallest perimeter. Trick: the sides are a divisor pair, <code>i</code> and <code>N // i</code>. Perimeter is <code>2 * (i + N // i)</code>. Same loop, keep the smallest.</p><pre><code>best, i = 2 * (1 + N), 1
+while i * i &lt;= N:
+    if N % i == 0:
+        best = min(best, 2 * (i + N // i))
+    i += 1
+return best</code></pre></article><article class="card"><h3>Sieve: mark the multiples</h3><p>To find all primes up to N, use a sieve. Go through <code>i</code> from 2. If <code>spf[i]</code> is still 0, <code>i</code> is prime. Mark its unmarked multiples with <code>i</code>, from <code>i * i</code>. <code>spf[k]</code> becomes the smallest prime factor.</p><pre><code>spf = [0] * (N + 1)
+for i in range(2, N + 1):
+    if spf[i] == 0:
+        spf[i] = i
+        for j in range(i * i, N + 1, i):
+            if spf[j] == 0: spf[j] = i</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">The sieve reaches i = 5. First number it marks?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>25</b></p><p>10, 15 and 20 were already marked by 2 and 3.</p></div></details><article class="card"><h3>CountSemiprimes</h3><p>Semiprime: two primes multiplied, like 4, 6, 9. Task: count semiprimes in many ranges. Trick: <code>r = k // spf[k]</code>. Semiprime when <code>r</code> is prime, so <code>spf[r] == r</code>. Running totals <code>pre</code> make each range one subtraction.</p><pre><code>pre = [0] * (N + 1)
+for k in range(2, N + 1):
+    r = k // spf[k]
+    pre[k] = pre[k - 1]
+    if r &gt; 1 and spf[r] == r: pre[k] += 1
+# range P to Q: pre[Q] - pre[P - 1]</code></pre></article><article class="card"><h3>gcd: keep the remainder</h3><p>The gcd is the biggest number that divides both. Trick: replace the pair by <code>M</code> and <code>N % M</code>. Stop when <code>M</code> is 0. <code>N</code> is the gcd. <code>gcd(x, 0)</code> is x, no special case. Fast even for huge numbers.</p><pre><code>def gcd(N, M):
+    while M:
+        N, M = M, N % M
+    return N</code></pre></article><details class="check"><summary><span class="lab">What prints?</span><pre><code>N, M = 12, 18
+while M:
+    N, M = M, N % M
+print(N)</code></pre><span class="q">What prints?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>6</b></p><p>The pair shrinks: 18, 12 then 12, 6 then 6, 0.</p></div></details><article class="card"><h3>ChocolatesByNumbers</h3><p>Task: N chocolates in a circle. Eat number 0, then every M-th one. Stop at an eaten one. How many eaten? N and M up to a billion: no chocolate loop. Trick: the answer is <code>N // gcd(N, M)</code>.</p><pre><code>def solution(N, M):
+    a, b = N, M
+    while b:
+        a, b = b, a % b
+    return N // a</code></pre></article><article class="card"><h3>CommonPrimeDivisors</h3><p>Task: count pairs <code>a</code>, <code>b</code> with the same set of prime divisors. Trick: <code>g = gcd(a, b)</code> holds the shared primes. Keep dividing <code>a</code> by <code>gcd(a, g)</code>. Reaching 1 means every prime is shared. Same for <code>b</code>.</p><pre><code>def has_only(x, g):
+    while True:
+        d = gcd(x, g)
+        if d == 1: return x == 1
+        x = x // d
+# count pairs where a and b both pass</code></pre></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">a = 10, b = 30. Same set of prime divisors?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>No, 30 has a 3</b></p><p>g = 10. 30 // 10 = 3, and 3 does not divide 10.</p></div></details><article class="card"><h3>Fibonacci: two numbers, one loop</h3><p>0, 1, 1, 2, 3, 5, 8. Each number is the sum of the two before. Keep two variables: <code>a, b = b, a + b</code>. Repeat N times, then <code>a</code> is the N-th number. Avoid recursion, it repeats work.</p><pre><code>def fib(N):
+    a, b = 0, 1
+    for _ in range(N):
+        a, b = b, a + b
+    return a</code></pre></article><article class="card"><h3>Ladder</h3><p>Task: climb <code>A[i]</code> rungs by 1 or 2 steps. How many ways, modulo <code>2 ** B[i]</code>? Trick: ways for n is the sum of the two before. That is Fibonacci. Build the list once, keeping numbers small with <code>% mod</code>.</p><pre><code>mod = 2 ** max(B)
+ways, ans = [1, 1], []
+for _ in range(max(A)):
+    ways.append((ways[-1] + ways[-2]) % mod)
+for a, b in zip(A, B):
+    ans.append(ways[a] % 2 ** b)</code></pre></article><article class="card"><h3>FibFrog</h3><p>Task: frog at -1, leaves where <code>A[i]</code> is 1. Reach N with Fibonacci jumps. Fewest jumps, or -1. Trick: search in rounds. Round 1: all spots one jump away. Round 2: one jump further. First round reaching N wins.</p></article><details class="check"><summary><span class="lab">Quick check</span><span class="q">Count primes between P and Q, for 30,000 questions. Which trick?</span><span class="tap">Tap for the answer</span></summary><div class="ans"><p><b>Sieve once, then running totals</b></p><p>Same as CountSemiprimes: one table, then one subtraction per question.</p></div></details><article class="card cheat"><h3>Cheat sheet</h3><p>Divisors → loop while <code>i * i &lt;= N</code>.<br>All primes → sieve.<br>Semiprimes → spf, running totals.<br>ChocolatesByNumbers → <code>N // gcd</code>.<br>CommonPrimeDivisors → divide by <code>gcd(a, g)</code>.<br>Ladder → Fibonacci, keep <code>% mod</code>.<br>FibFrog → search in rounds.</p></article><div class="nextrow"><a class="next" href="#">Back to topics ›</a></div></section>
+</main>
+<script>
+(function () {
+  var ids = ["iter","arr","count","prefix","sort","stack","window","lead","bsearch","numbers"];
+  function show() {
+    var id = (location.hash || '#').slice(1);
+    if (ids.indexOf(id) < 0) id = 'home';
+    document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== id; });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const src = process.argv[2] || path.join(__dirname, 'simple');
 const out = process.argv[3] || '/tmp/codility-notes.html';
+const PAGE = process.argv.includes('--page'); // full HTML document (for GitHub Pages) instead of an artifact fragment
 const ORDER = ['iter', 'arr', 'count', 'prefix', 'sort', 'stack', 'window', 'lead', 'bsearch', 'numbers'];
 const w = { STUDY: [] };
 ORDER.forEach(id => { const f = path.join(src, 'data_' + id + '.js'); if (fs.existsSync(f)) vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: w }); });
@@ -103,5 +104,11 @@ ${views}
   show();
 })();
 </script>`;
-fs.writeFileSync(out, html);
+let output = html;
+if (PAGE) {
+  const i = html.indexOf('<main>');
+  output = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Codility Notes">\n<link rel="apple-touch-icon" href="../../icon-180.png">\n' +
+    html.slice(0, i).replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '') + '</head>\n<body>\n' + html.slice(i) + '\n</body>\n</html>\n';
+}
+fs.writeFileSync(out, output);
 console.log('wrote', out, T.length + ' topics', total + ' cards', html.length + ' bytes');

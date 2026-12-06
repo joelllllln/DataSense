@@ -96,8 +96,8 @@
         .catch(function (e) { PY.error = e; return tryNext(); });
     }
     PY.promise = Promise.resolve().then(tryNext)
-      .then(function (p) { onStatus && onStatus('Setting up the test runner…'); return p.runPythonAsync(window.PYHARNESS || '').then(function () { PY.pyodide = p; PY.state = 'ready'; return p; }); })
-      .catch(function (e) { PY.state = 'failed'; PY.error = e; PY.promise = null; throw e; });
+      .then(function (p) { onStatus && onStatus('Setting up the test runner…'); return p.runPythonAsync(window.PYHARNESS || '').then(function () { PY.pyodide = p; PY.state = 'ready'; paintPyPill(); return p; }); })
+      .catch(function (e) { PY.state = 'failed'; PY.error = e; PY.promise = null; paintPyPill(); throw e; });
     return PY.promise;
   }
   function pyRun(lesson, code, onStatus) {
@@ -162,9 +162,25 @@
   /* ---------- views ---------- */
   function clear() { app.innerHTML = ''; window.scrollTo(0, 0); }
 
+  // Offline readiness: Python is fetched once (about 10 MB) and kept by the service worker.
+  function paintPyPill() {
+    var el = document.getElementById('pypill'); if (!el) return;
+    var st = PY.state;
+    el.className = 'pill py' + (st === 'ready' ? ' ok' : (st === 'failed' ? ' warn' : ''));
+    el.textContent = st === 'ready' ? 'Python ready · works offline' : st === 'loading' ? 'Downloading Python…' : st === 'failed' ? 'Python not downloaded: open online once' : (navigator.onLine === false ? 'Offline' : 'Python: waiting');
+  }
+  function warmPython() {
+    if (PY.state !== 'idle') return;
+    pyStart(function () { paintPyPill(); }).then(paintPyPill).catch(paintPyPill);
+    paintPyPill();
+  }
+  window.addEventListener('online', warmPython);
+  setTimeout(warmPython, 800);
+
   function home() {
     clear();
-    app.appendChild(h('<div class="bar"><h1>Codility Trainer</h1><span class="pill">' + ALL.length + ' lessons</span></div>'));
+    app.appendChild(h('<div class="bar"><h1>Codility Trainer</h1><span class="pill py" id="pypill"></span></div>'));
+    paintPyPill();
     var done = ALL.filter(solved).length;
     var nx = nextUnsolved();
     if (nx) {
@@ -202,7 +218,7 @@
       list.appendChild(row);
     });
     app.appendChild(list);
-    var r = h('<div class="foot"><a href="study/" style="color:var(--blue)">Study the ideas first (bite-sized cards) ›</a><br><button class="btn ghost sm">Reset all progress</button></div>');
+    var r = h('<div class="foot"><a href="study/" style="color:var(--blue)">Study the ideas first (bite-sized cards) ›</a> · <a href="notes/" style="color:var(--blue)">Simple notes ›</a><br><button class="btn ghost sm">Reset all progress</button></div>');
     r.querySelector('button').onclick = function () { if (confirm('Reset progress on every lesson?')) { P = {}; saveP(); home(); } };
     app.appendChild(r);
   }
