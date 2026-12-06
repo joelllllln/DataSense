@@ -2,7 +2,7 @@
    App files: network first, cache fallback (fresh when online, works offline).
    Python runtime (cdn.jsdelivr.net/pyodide): cache first, fetched once (about 10 MB). */
 const CACHE = 'codility-d23039d81611';
-const PY_CACHE = 'codility-python-v1';
+const PY_CACHE = 'py-runtime-v1';   // shared with the main DataSense service worker
 const ASSETS = [
   "./",
   "./study/",

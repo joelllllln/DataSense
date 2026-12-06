@@ -25,10 +25,25 @@ const staticAssets = [
   'icon-192-maskable.png', 'icon-512-maskable.png',
 ];
 
+// The sibling apps (notes/, codility/) have their own workers, but precaching them
+// here too means one visit to any page makes the whole site work offline.
+const path = require('path');
+function walk(dir, out) {
+  fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (e.name !== 'simple') walk(p, out); return; }
+    if (/\.(html|js|webmanifest|png)$/.test(e.name) && !/^(sw|build_sw|validate|build_doc)\.js$/.test(e.name)) out.push(p.split(path.sep).join('/'));
+  });
+}
+const siblings = [];
+['notes', 'codility'].forEach(d => { if (fs.existsSync(d)) walk(d, siblings); });
+siblings.sort();
+const siblingDirs = ['notes/', 'codility/', 'codility/study/', 'codility/notes/'].filter(d => fs.existsSync(d));
+
 // Deduplicate, keep order: shell first, then data/scripts, then static
 const assets = [];
 const seen = new Set();
-['index.html', ...styles, ...scripts, ...staticAssets].forEach(a => {
+['index.html', ...styles, ...scripts, ...staticAssets, ...siblingDirs, ...siblings].forEach(a => {
   if (!seen.has(a)) { seen.add(a); assets.push(a); }
 });
 
@@ -57,17 +72,31 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) { if (k !== CACHE) return caches.delete(k); }));
+      // Only clear our own old caches: the notes and codility apps keep theirs, and the
+      // Python runtime cache is shared with the codility trainer.
+      return Promise.all(keys.map(function (k) { if (k !== CACHE && k.indexOf('datasense-') === 0) return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
 
 // Cache-first for same-origin GET. Everything is precached and the cache name is
 // content-versioned, so this is fast offline and still updates on redeploy.
+const PY_CACHE = 'py-runtime-v1';   // shared with codility/sw.js: download Python once, use it everywhere
+
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+  // The Python runtime (Pyodide, about 10 MB) is cache first so the coding tests work offline.
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.indexOf('/pyodide/') === 0) {
+    e.respondWith(caches.open(PY_CACHE).then(function (c) {
+      return c.match(req).then(function (hit) {
+        if (hit) return hit;
+        return fetch(req).then(function (res) { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; });
+      });
+    }));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   e.respondWith(
     caches.match(req).then(function (hit) {
