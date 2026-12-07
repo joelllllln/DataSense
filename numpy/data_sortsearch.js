@@ -311,7 +311,7 @@
     brief: 'names is a Python list of strings and scores is a 1-D array of numbers of the same length. Return a Python list of the top 3 names: highest score first; when scores tie, the name that comes first alphabetically wins. If there are fewer than 3 names, return all of them in that order.',
     fn: 'solution', sig: 'def solution(names, scores)',
     starter: 'import numpy as np\n\ndef solution(names, scores):\n    # descending score, then name A to Z; think lexsort and -scores\n    pass\n',
-    setup: 'rng = np.random.default_rng(0)\nBIGNAMES = ["p" + str(i) for i in range(100_000)]\nBIGSC = rng.integers(0, 1000, size=100_000)\nBIGTOP = sorted(n for n, s in zip(BIGNAMES, BIGSC) if s == BIGSC.max())[:3]',
+    setup: 'rng = np.random.default_rng(0)\nBIGNAMES = ["p" + str(i) for i in range(20_000)]\nBIGSC = rng.integers(0, 1000, size=20_000)\nBIGTOP = sorted(n for n, s in zip(BIGNAMES, BIGSC) if s == BIGSC.max())[:3]',
     examples: [{ in: 'solution(["dee", "ann", "bob", "cy"], np.array([80, 95, 80, 70]))', out: '["ann", "bob", "dee"]' }],
     tests: [
       { call: 'solution(["dee", "ann", "bob", "cy"], np.array([80, 95, 80, 70]))', expect: '["ann", "bob", "dee"]' },

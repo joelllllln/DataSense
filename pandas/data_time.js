@@ -207,7 +207,7 @@
     fn: 'solution', sig: 'def solution(s)',
     starter: 'import pandas as pd\n\ndef solution(s):\n    # s.rolling(3).mean()\n    pass\n',
     setup: 'S11 = pd.Series([1, 2, 6, 4, 5])\nS11b = pd.Series([10, 20])\nS11c = pd.Series([1, 1, 2, 2, 3, 3, 4])',
-    examples: [{ in: 'solution(pd.Series([1, 2, 6, 4, 5])).tolist()', out: '[nan, nan, 3.0, 4.0, 5.0]' }],
+    examples: [{ in: 'solution(pd.Series([1, 2, 6, 4, 5])).tolist()', out: '[np.nan, np.nan, 3.0, 4.0, 5.0]' }],
     tests: [
       { call: 'solution(S11).tolist()', expect: '[float("nan"), float("nan"), 3.0, 4.0, 5.0]' },
       { call: 'int(solution(S11).isna().sum())', expect: '2', name: 'two leading NaN' },
@@ -227,7 +227,7 @@
     fn: 'solution', sig: 'def solution(df)',
     starter: 'import pandas as pd\n\ndef solution(df):\n    # df["sales"].shift(1)\n    pass\n',
     setup: 'D12 = pd.DataFrame({"date": pd.date_range("2024-03-01", periods=4, freq="D"), "sales": [10, 15, 12, 20]})\nD12b = pd.DataFrame({"date": pd.date_range("2024-03-01", periods=1, freq="D"), "sales": [7]})',
-    examples: [{ in: 'solution(D12)["change"].tolist()', out: '[nan, 5.0, -3.0, 8.0]' }],
+    examples: [{ in: 'solution(D12)["change"].tolist()', out: '[np.nan, 5.0, -3.0, 8.0]' }],
     tests: [
       { call: 'solution(D12)["change"].tolist()', expect: '[float("nan"), 5.0, -3.0, 8.0]' },
       { call: 'solution(D12)["prev"].tolist()', expect: '[float("nan"), 10.0, 15.0, 12.0]' },

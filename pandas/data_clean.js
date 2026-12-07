@@ -191,7 +191,7 @@
     fn: 'solution', sig: 'def solution(s)',
     starter: 'import pandas as pd\n\ndef solution(s):\n    # your code here\n    pass\n',
     setup: SETUP,
-    examples: [{ in: 'solution(pd.Series(["4", "x", "2.5"])).tolist()', out: '[4.0, nan, 2.5]' }],
+    examples: [{ in: 'solution(pd.Series(["4", "x", "2.5"])).tolist()', out: '[4.0, np.nan, 2.5]' }],
     tests: [
       { call: 'solution(D1)', expect: 'pd.Series([12.0, 7.5, np.nan, 3.0, np.nan, np.nan])' },
       { call: 'int(solution(D1).isna().sum())', expect: '3', name: 'three bad values' },
