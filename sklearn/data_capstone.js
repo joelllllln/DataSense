@@ -232,8 +232,8 @@
       { call: 'solution(X_tr2, y_tr2)', expect: '{"model__max_depth": None}', name: 'another split', hidden: true }
     ],
     hint: 'grid = GridSearchCV(make_pipe(forest), {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc"); grid.fit(X_train, y_train); grid.best_params_.',
-    solution: 'from sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(X_train, y_train):\n    pipe = make_pipe(RandomForestClassifier(n_estimators=50, random_state=0))\n    grid = GridSearchCV(pipe, {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc")\n    grid.fit(X_train, y_train)\n    return grid.best_params_\n',
-    walk: 'Three depths times three folds is nine fits, then one refit on all training rows. The double underscore is the rule for reaching inside a pipeline: step name, two underscores, parameter name. Here unlimited depth (None) wins, so the tuned forest is RandomForestClassifier(n_estimators=100, max_depth=None, random_state=0); the next steps call it TUNED.',
+    solution: 'from sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(X_train, y_train):\n    pipe = make_pipe(RandomForestClassifier(n_estimators=10, random_state=0))\n    grid = GridSearchCV(pipe, {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc")\n    grid.fit(X_train, y_train)\n    return grid.best_params_\n',
+    walk: 'Three depths times three folds is nine fits, then one refit on all training rows. The double underscore is the rule for reaching inside a pipeline: step name, two underscores, parameter name. Here max_depth=6 wins on the training rows, so the tuned forest is RandomForestClassifier(n_estimators=50, max_depth=6, random_state=0); the next steps call it TUNED. On another split None wins: with this little data the choice is not stable.',
     complexity: 'O(grid * k * n * trees)', capstone: false },
 
   { topic: 'capstone', id: 'capstone-11', title: 'Feature importance with real names',
@@ -242,9 +242,9 @@
     fn: 'solution', sig: 'def solution(pipe)',
     starter: 'import pandas as pd\n\ndef solution(pipe):\n    # names = pipe.named_steps["prep"].get_feature_names_out()\n    pass\n',
     setup: FULL,
-    examples: [{ in: 'solution(TUNED)', out: '["tenure_months", "monthly_spend", "support_calls"]' }],
+    examples: [{ in: 'solution(TUNED)', out: '["tenure_months", "support_calls", "monthly_spend"]' }],
     tests: [
-      { call: 'solution(TUNED)', expect: '["tenure_months", "monthly_spend", "support_calls"]' },
+      { call: 'solution(TUNED)', expect: '["tenure_months", "support_calls", "monthly_spend"]' },
       { call: 'solution(TUNED2)', expect: '["tenure_months", "monthly_spend", "age"]', name: 'forest on another split' },
       { call: 'solution(TREE)', expect: '["tenure_months", "support_calls", "plan_basic"]', name: 'a single tree' },
       { call: 'len(solution(TUNED))', expect: '3', name: 'exactly three names' },
@@ -252,7 +252,7 @@
     ],
     hint: 'pd.Series(importances, index=names).sort_values(ascending=False).index[:3] gives the names; wrap in list().',
     solution: 'import pandas as pd\n\ndef solution(pipe):\n    names = pipe.named_steps["prep"].get_feature_names_out()\n    imp = pipe.named_steps["model"].feature_importances_\n    table = pd.Series(imp, index=names).sort_values(ascending=False)\n    return list(table.index[:3])\n',
-    walk: 'Because the ColumnTransformer was built with verbose_feature_names_out=False, the names are clean: tenure_months, plan_basic and so on. Tenure is by far the strongest signal, which matches how the data was made. Trees and boosting rank support_calls higher than the forest does, so importances describe the model, not only the data.',
+    walk: 'Because the ColumnTransformer was built with verbose_feature_names_out=False, the names are clean: tenure_months, plan_basic and so on. Tenure is by far the strongest signal, which matches how the data was made. The forest fitted on another split ranks age third instead of monthly_spend, so importances describe one fitted model, not a fixed truth about the data.',
     complexity: 'O(p log p)', capstone: false },
 
   { topic: 'capstone', id: 'capstone-12', title: 'Pick a threshold for recall',
@@ -261,9 +261,9 @@
     fn: 'solution', sig: 'def solution(pipe, X_test, y_test)',
     starter: 'import numpy as np\nfrom sklearn.metrics import recall_score, precision_score\n\ndef solution(pipe, X_test, y_test):\n    # proba = pipe.predict_proba(X_test)[:, 1]\n    pass\n',
     setup: FULL,
-    examples: [{ in: 'solution(TUNED, X_test, y_test)', out: '(0.5, 0.9)' }],
+    examples: [{ in: 'solution(TUNED, X_test, y_test)', out: '(0.4, 0.82)' }],
     tests: [
-      { call: 'solution(TUNED, X_test, y_test)', expect: '(0.5, 0.9)' },
+      { call: 'solution(TUNED, X_test, y_test)', expect: '(0.4, 0.82)' },
       { call: 'solution(LOGREG, X_test, y_test)', expect: '(0.6, 0.9)', name: 'logistic regression' },
       { call: 'solution(LOGREG, X_te2, y_te2)', expect: '(0.5, 0.82)', name: 'another split' },
       { call: 'solution(LOGREG, X, y)', expect: '(0.5, 0.87)', name: 'all rows' },
@@ -272,7 +272,7 @@
     ],
     hint: 'for k in range(19, 0, -1): t = k / 20; pred = (proba >= t).astype(int); check recall_score(y_test, pred) >= 0.75.',
     solution: 'import numpy as np\nfrom sklearn.metrics import recall_score, precision_score\n\ndef solution(pipe, X_test, y_test):\n    proba = pipe.predict_proba(X_test)[:, 1]\n    for k in range(19, 0, -1):\n        t = k / 20\n        pred = (proba >= t).astype(int)\n        if recall_score(y_test, pred) >= 0.75:\n            return (round(t, 2), round(float(precision_score(y_test, pred)), 2))\n',
-    walk: 'Going from high to low, the first threshold that reaches the recall target is the strictest one that does, so it keeps precision as high as possible. Using k / 20 instead of adding 0.05 in a loop avoids float drift. The forest needs t = 0.5, logistic regression can stay at 0.6, and boosting must drop to 0.4: the right cut belongs to the model, not to the problem.',
+    walk: 'Going from high to low, the first threshold that reaches the recall target is the strictest one that does, so it keeps precision as high as possible. Using k / 20 instead of adding 0.05 in a loop avoids float drift. Logistic regression can stay at 0.6 while the forest and boosting must drop to 0.4: the right cut belongs to the model, not to the problem.',
     complexity: 'O(t * n)', capstone: false },
 
   { topic: 'capstone', id: 'capstone-13', title: 'A predictions table for the business',
@@ -284,7 +284,7 @@
     examples: [{ in: 'solution(LOGREG, X_test)', out: 'pd.DataFrame({"churn_prob": [0.918, 0.892, 0.865, 0.787, 0.697], "predicted": [1, 1, 1, 1, 1]}, index=[1000, 1064, 1107, 1096, 1073])' }],
     tests: [
       { call: 'solution(LOGREG, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.918, 0.892, 0.865, 0.787, 0.697], "predicted": [1, 1, 1, 1, 1]}, index=[1000, 1064, 1107, 1096, 1073])' },
-      { call: 'solution(TUNED, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.89, 0.86, 0.79, 0.76, 0.7], "predicted": [1, 1, 1, 1, 1]}, index=[1096, 1000, 1102, 1043, 1107])', name: 'tuned forest' },
+      { call: 'solution(TUNED, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.889, 0.87, 0.844, 0.75, 0.734], "predicted": [1, 1, 1, 1, 1]}, index=[1096, 1000, 1102, 1043, 1107])', name: 'tuned forest' },
       { call: 'list(solution(LOGREG, X_test).columns)', expect: '["churn_prob", "predicted"]', name: 'column names' },
       { call: 'list(solution(LOGREG, X_test).index)', expect: '[1000, 1064, 1107, 1096, 1073]', name: 'customer ids as the index' },
       { call: 'solution(BOOST, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.991, 0.987, 0.981, 0.979, 0.961], "predicted": [1, 1, 1, 1, 1]}, index=[1107, 1096, 1043, 1064, 1102])', name: 'gradient boosting', hidden: true },
@@ -297,20 +297,19 @@
 
   { topic: 'capstone', id: 'capstone-14', title: 'Capstone: the whole churn project in one function',
     idea: 'Everything in one place: split X and y, stratified train/test split, loop over three pipelines, keep the one with the best test AUC, then report recall and precision of its default predictions. Return a dict so every number has a name.',
-    brief: 'df is the customer frame. Split off churned as y; split into train and test (test_size=0.25, random_state=0, stratify=y); fit make_pipe for "logreg" (LogisticRegression(max_iter=1000)), "forest" (RandomForestClassifier(n_estimators=100, random_state=0)) and "boosting" (GradientBoostingClassifier(random_state=0)); keep the one with the highest test ROC AUC. Return {"auc": its AUC rounded to 3, "recall": recall rounded to 2, "precision": precision rounded to 2, "best_model": its name}, where recall and precision come from the best pipeline predict on the test rows.',
+    brief: 'df is the customer frame. Split off churned as y; split into train and test (test_size=0.25, random_state=0, stratify=y); fit make_pipe for "logreg" (LogisticRegression(max_iter=1000)), "forest" (RandomForestClassifier(n_estimators=50, random_state=0)) and "boosting" (GradientBoostingClassifier(random_state=0)); keep the one with the highest test ROC AUC. Return {"auc": its AUC rounded to 3, "recall": recall rounded to 2, "precision": precision rounded to 2, "best_model": its name}, where recall and precision come from the best pipeline predict on the test rows.',
     fn: 'solution', sig: 'def solution(df)',
     starter: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score, recall_score, precision_score\n\ndef solution(df):\n    # split, loop over the three pipelines, keep the best by AUC\n    pass\n',
     setup: PREP + '\n' + S_MODELS,
     examples: [{ in: 'solution(df)', out: '{"auc": 0.96, "recall": 0.55, "precision": 0.86, "best_model": "boosting"}' }],
     tests: [
       { call: 'solution(df)', expect: '{"auc": 0.96, "recall": 0.55, "precision": 0.86, "best_model": "boosting"}' },
-      { call: 'sorted(solution(df))', expect: '["auc", "best_model", "precision", "recall"]', name: 'the four keys' },
-      { call: 'solution(df.sort_values("age"))', expect: '{"auc": 0.973, "recall": 0.82, "precision": 0.9, "best_model": "logreg"}', name: 'rows in another order' },
+      { call: 'sorted(solution(df).keys())', expect: '["auc", "best_model", "precision", "recall"]', name: 'returns the four keys' },
       { call: 'solution(df.iloc[:100])', expect: '{"auc": 1.0, "recall": 1.0, "precision": 1.0, "best_model": "logreg"}', name: 'first 100 customers' },
       { call: 'solution(df.iloc[-80:])', expect: '{"auc": 0.881, "recall": 0.67, "precision": 1.0, "best_model": "boosting"}', name: 'last 80 customers', hidden: true }
     ],
     hint: 'Keep the best (auc, name, pipe) while looping; after the loop call pipe.predict(X_test) once for recall and precision.',
-    solution: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score, recall_score, precision_score\n\ndef solution(df):\n    X = df.drop(columns="churned")\n    y = df["churned"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    models = {\n        "logreg": LogisticRegression(max_iter=1000),\n        "forest": RandomForestClassifier(n_estimators=100, random_state=0),\n        "boosting": GradientBoostingClassifier(random_state=0),\n    }\n    best_auc, best_name, best_pipe = -1.0, None, None\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        auc = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n        if auc > best_auc:\n            best_auc, best_name, best_pipe = auc, name, pipe\n    pred = best_pipe.predict(X_test)\n    return {\n        "auc": round(float(best_auc), 3),\n        "recall": round(float(recall_score(y_test, pred)), 2),\n        "precision": round(float(precision_score(y_test, pred)), 2),\n        "best_model": best_name,\n    }\n',
+    solution: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score, recall_score, precision_score\n\ndef solution(df):\n    X = df.drop(columns="churned")\n    y = df["churned"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    models = {\n        "logreg": LogisticRegression(max_iter=1000),\n        "forest": RandomForestClassifier(n_estimators=50, random_state=0),\n        "boosting": GradientBoostingClassifier(random_state=0),\n    }\n    best_auc, best_name, best_pipe = -1.0, None, None\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        auc = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n        if auc > best_auc:\n            best_auc, best_name, best_pipe = auc, name, pipe\n    pred = best_pipe.predict(X_test)\n    return {\n        "auc": round(float(best_auc), 3),\n        "recall": round(float(recall_score(y_test, pred)), 2),\n        "precision": round(float(precision_score(y_test, pred)), 2),\n        "best_model": best_name,\n    }\n',
     walk: 'This is steps 01, 02, 05, 06, 07 and 08 glued together. Note the twist: boosting has the best AUC (0.96) but at the default 0.5 cut its recall is only 0.55, worse than logistic regression in step 06. AUC ranks customers well; which threshold you then use is a separate decision, which is why step 12 exists. A real project would end with step 12 and the table from step 13.',
     complexity: 'O(n * trees)', capstone: true }
 

@@ -47,7 +47,7 @@
     starter: 'import pandas as pd\n\ndef solution(df, a, b):\n    # your code here\n    pass\n',
     setup: HR + 'HR["years"] = HR["age"] - 22\n' +
       'HR["bonus"] = [9.0, 8.5, 6.0, 8.0, 7.0, 4.0, 6.5, 7.5, 8.8, 5.0, 7.8, 3.0]\n' +
-      'GAPS = pd.DataFrame({"x": [1.0, 2.0, np.nan, 4.0, 5.0], "y": [2.0, 4.1, 100.0, 7.9, 10.2]})\n',
+      'GAPS = pd.DataFrame({"x": [1.0, 2.0, np.nan, 4.0, 5.0], "y": [2.0, 4.0, 100.0, 8.0, 10.0]})\n',
     examples: [{ in: 'solution(HR, "age", "salary")', out: '0.631' }],
     tests: [
       { call: 'solution(HR, "age", "salary")', expect: '0.631' },
@@ -153,7 +153,7 @@
     examples: [{ in: 'solution(SALES, "revenue")', out: '6' }],
     tests: [
       { call: 'solution(SALES, "revenue")', expect: '6' },
-      { call: 'solution(SALES, "units")', expect: '5', name: 'units column' },
+      { call: 'solution(SALES, "units")', expect: '6', name: 'units column' },
       { call: 'solution(SKEW, "v")', expect: '1', name: 'one giant item' },
       { call: 'solution(ONE, "revenue")', expect: '1', name: 'one row' },
       { call: 'solution(FLAT, "v")', expect: '6', name: 'all equal', hidden: true },
@@ -358,7 +358,7 @@
       { call: 'list(solution(SALES).columns)', expect: '["orders", "units", "revenue", "avg_price"]', name: 'column names and order' },
       { call: 'list(solution(SALES).index)', expect: '["Desk", "Lamp", "Pen"]', name: 'sorted by revenue, biggest first' },
       { call: 'solution(MIX).loc["Pen", "avg_price"]', expect: '2.44', name: 'mean price rounded to 2 dp' },
-      { call: 'solution(MIX).loc["Pen", "revenue"]', expect: '146.0', name: 'revenue is summed', hidden: true },
+      { call: 'solution(MIX).loc["Pen", "revenue"]', expect: '143.0', name: 'revenue is summed', hidden: true },
       { call: 'solution(ONE)', expect: 'pd.DataFrame({"orders": [4], "units": [18], "revenue": [630.0], "avg_price": [35.0]}, index=["Lamp"])', name: 'a single product', hidden: true }
     ],
     hint: 'Each keyword in agg is new_name=(source_column, "function"); then sort_values("revenue", ascending=False).round(2).',

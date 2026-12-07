@@ -43,6 +43,7 @@ for (const f of files) {
   const ids = new Set();
   L.forEach((t, i) => {
     const id = t.id || ('#' + i);
+    const before = problems;
     REQ.forEach(k => { if (t[k] === undefined || t[k] === '' || (Array.isArray(t[k]) && !t[k].length)) bad(id, 'missing ' + k); });
     if (TOPICS.indexOf(t.topic) < 0) bad(id, 'unknown topic ' + t.topic + ' (config has ' + TOPICS.join(', ') + ')');
     if (!/^[a-z0-9]+-\d\d$/.test(t.id || '')) bad(id, 'id must look like <topic>-01');
@@ -59,7 +60,7 @@ for (const f of files) {
     (t.tests || []).forEach((c, j) => { if (!c.call || !c.expect) bad(id, 'test ' + j + ' needs call and expect'); });
     if (/[^\x00-\x7F]/.test(t.solution || '') || /[^\x00-\x7F]/.test(t.starter || '')) warn(id, 'non-ASCII in code');
     if ((t.idea || '').length > 420) warn(id, 'idea is long (' + t.idea.length + ' chars)');
-    if (problems) return;
+    if (problems > before) return;   // shape problems in this lesson: skip running it, but keep checking the rest
     const opts = { unordered: !!t.unordered, tol: t.tol || 1e-6, budget: t.budget || CFG.budget || 10, setup: (CFG.preimport ? CFG.preimport + '\n' : '') + (t.setup || '') };
     const t0 = Date.now();
     const res = runPy(t.solution, t.tests, opts);

@@ -296,16 +296,16 @@
     brief: 'df is a list of transactions with columns day, desc and amount, in time order. limit is a number. Return a DataFrame with only the rows where the running balance (cumulative sum of amount) is greater than limit, with exactly the columns day, amount and balance, in that order. Keep the original index labels. Do not change df.',
     fn: 'solution', sig: 'def solution(df, limit)',
     starter: 'import pandas as pd\n\ndef solution(df, limit):\n    # 1. copy  2. balance = cumsum  3. boolean mask  4. select rows and columns\n    pass\n',
-    setup: 'DF16 = pd.DataFrame({"day": [1, 2, 3, 4, 5, 6], "desc": ["pay", "rent", "food", "bonus", "car", "gift"], "amount": [500, -300, -50, 400, -600, 100]})\nDF16_ORIG = DF16.copy()\nE16 = pd.DataFrame({"day": [1, 4, 5], "amount": [500, 400, -600], "balance": [500, 550, -50]}, index=[0, 3, 4])\nE16_200 = pd.DataFrame({"day": [1, 4], "amount": [500, 400], "balance": [500, 550]}, index=[0, 3])\nE16_ALL = pd.DataFrame({"day": [1, 2, 3, 4, 5, 6], "amount": [500, -300, -50, 400, -600, 100], "balance": [500, 200, 150, 550, -50, 50]})\nDF16F = pd.DataFrame({"day": [1, 2, 3], "desc": ["a", "b", "c"], "amount": [1.5, 1.5, -2.0]})\nE16F = pd.DataFrame({"day": [2], "amount": [1.5], "balance": [3.0]}, index=[1])',
-    examples: [{ in: 'solution(DF16, 100)["balance"].tolist()', out: '[500, 550]' }, { in: 'list(solution(DF16, 100).columns)', out: '["day", "amount", "balance"]' }],
+    setup: 'DF16 = pd.DataFrame({"day": [1, 2, 3, 4, 5, 6], "desc": ["pay", "rent", "food", "bonus", "car", "gift"], "amount": [500, -300, -50, 400, -600, 100]})\nDF16_ORIG = DF16.copy()\nE16 = pd.DataFrame({"day": [1, 2, 4], "amount": [500, -300, 400], "balance": [500, 200, 550]}, index=[0, 1, 3])\nE16_200 = pd.DataFrame({"day": [1, 4], "amount": [500, 400], "balance": [500, 550]}, index=[0, 3])\nE16_ALL = pd.DataFrame({"day": [1, 2, 3, 4, 5, 6], "amount": [500, -300, -50, 400, -600, 100], "balance": [500, 200, 150, 550, -50, 50]})\nDF16F = pd.DataFrame({"day": [1, 2, 3], "desc": ["a", "b", "c"], "amount": [1.5, 1.5, -2.0]})\nE16F = pd.DataFrame({"day": [2], "amount": [1.5], "balance": [3.0]}, index=[1])',
+    examples: [{ in: 'solution(DF16, 100)["balance"].tolist()', out: '[500, 200, 150, 550]' }, { in: 'list(solution(DF16, 100).columns)', out: '["day", "amount", "balance"]' }],
     tests: [
-      { call: 'solution(DF16, -100)', expect: 'E16' },
+      { call: 'solution(DF16, 160)', expect: 'E16' },
       { call: 'solution(DF16, 200)', expect: 'E16_200', name: 'higher limit' },
       { call: 'solution(DF16, -1000)', expect: 'E16_ALL', name: 'every row flagged' },
       { call: 'DF16.equals(DF16_ORIG)', expect: 'True', name: 'input unchanged' },
       { call: 'solution(DF16, 10000).shape', expect: '(0, 3)', name: 'nothing flagged' },
       { call: 'solution(DF16F, 2.9)', expect: 'E16F', name: 'floats, strict greater than', hidden: true },
-      { call: 'list(solution(DF16, 100).index)', expect: '[0, 3]', name: 'original index kept', hidden: true }
+      { call: 'list(solution(DF16, 100).index)', expect: '[0, 1, 2, 3]', name: 'original index kept', hidden: true }
     ],
     hint: 'After out["balance"] = out["amount"].cumsum(), use out.loc[out["balance"] > limit, ["day", "amount", "balance"]].',
     solution: 'import pandas as pd\n\ndef solution(df, limit):\n    out = df.copy()\n    out["balance"] = out["amount"].cumsum()\n    flagged = out["balance"] > limit\n    return out.loc[flagged, ["day", "amount", "balance"]]\n',
