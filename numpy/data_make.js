@@ -16,7 +16,7 @@
       { call: 'solution([1.5, 2.5])', expect: 'np.array([1.5, 2.5])', name: 'decimals' },
       { call: 'solution([-4, 0, 4])', expect: 'np.array([-4, 0, 4])', name: 'negative numbers', hidden: true },
       { call: 'solution([])', expect: 'np.array([])', name: 'empty', hidden: true },
-      { call: 'int(solution(BIG_LIST).sum())', expect: '499999500000', name: 'big input', hidden: true }
+      { call: 'int(solution(BIG_LIST).sum(dtype=np.int64))', expect: '499999500000', name: 'big input', hidden: true }
     ],
     hint: 'One call: np.array(...) with the list inside.',
     solution: 'import numpy as np\n\ndef solution(L):\n    return np.array(L)\n',

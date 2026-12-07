@@ -90,5 +90,5 @@ Per test optional: name, hidden, unordered, tol.
 - Default integer dtype is **int32** in the browser but int64 on a desktop. Never test `str(A.dtype)` of a default
   int array; use an explicit dtype (`np.array(..., dtype=np.int64)`) or test `A.dtype.kind == 'i'`. Floats are
   float64 everywhere, so `str(A.dtype) == 'float64'` is fine.
-- `np.arange`, `np.zeros` etc. follow the same rule; sums of big int arrays are fine (compare values, not dtypes).
+- `np.arange`, `np.zeros` etc. follow the same rule. **Sums and products of big default-int arrays overflow in the browser** (int32 accumulator): any test whose expected value is above about 2 billion must build the array with `dtype=np.int64` or sum with `.sum(dtype=np.int64)`, in both `call` and `expect`.
 - pandas integer columns: compare values, not dtype strings; `check_dtype=False` is already on for frames.
