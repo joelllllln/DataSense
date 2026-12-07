@@ -245,17 +245,18 @@
     fn: 'solution', sig: 'def solution(model, X, y, param_grid)',
     starter: 'import pandas as pd\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(model, X, y, param_grid):\n    # res = pd.DataFrame(gs.cv_results_)\n    # your code here\n    pass\n',
     setup: S,
-    examples: [{ in: 'solution(knn, X, y, {"n_neighbors": [1, 3, 5, 7, 11]})', out: 'pd.DataFrame({"params": [{"n_neighbors": 7}, {"n_neighbors": 11}, {"n_neighbors": 5}], "mean_test_score": [0.91, 0.905, 0.89]})' }],
+    examples: [{ in: 'solution(lr, X, y, {"C": [0.01, 0.1, 1, 10, 100]})', out: 'pd.DataFrame({"params": [{"C": 0.1}, {"C": 0.01}, {"C": 1}], "mean_test_score": [0.94, 0.935, 0.93]})' }],
     tests: [
-      { call: 'solution(knn, X, y, {"n_neighbors": [1, 3, 5, 7, 11]})', expect: 'pd.DataFrame({"params": [{"n_neighbors": 7}, {"n_neighbors": 11}, {"n_neighbors": 5}], "mean_test_score": [0.91, 0.905, 0.89]})' },
+      { call: 'solution(lr, X, y, {"C": [0.01, 0.1, 1, 10, 100]})', expect: 'pd.DataFrame({"params": [{"C": 0.1}, {"C": 0.01}, {"C": 1}], "mean_test_score": [0.94, 0.935, 0.93]})' },
       { call: 'solution(lr, X, y, {"C": [0.001, 0.1, 10]})', expect: 'pd.DataFrame({"params": [{"C": 0.1}, {"C": 0.001}, {"C": 10}], "mean_test_score": [0.94, 0.93, 0.895]})', name: 'grid of exactly 3' },
       { call: 'list(solution(dt, X, y, {"max_depth": [1, 2, 3]}).columns)', expect: "['params', 'mean_test_score']", name: 'column names' },
       { call: 'solution(dt, X, y, {"max_depth": [1, 2, 3]})', expect: 'pd.DataFrame({"params": [{"max_depth": 3}, {"max_depth": 2}, {"max_depth": 1}], "mean_test_score": [0.93, 0.925, 0.92]})', name: 'tree', hidden: true },
-      { call: 'solution(knn, X, y, {"n_neighbors": [3, 5, 7]})', expect: 'pd.DataFrame({"params": [{"n_neighbors": 7}, {"n_neighbors": 5}, {"n_neighbors": 3}], "mean_test_score": [0.91, 0.89, 0.88]})', name: 'KNN small grid', hidden: true }
+      { call: 'solution(dt, X, y, {"max_depth": [3, 6], "min_samples_leaf": [1, 5, 20]})', expect: 'pd.DataFrame({"params": [{"max_depth": 6, "min_samples_leaf": 5}, {"max_depth": 3, "min_samples_leaf": 1}, {"max_depth": 6, "min_samples_leaf": 1}], "mean_test_score": [0.935, 0.93, 0.925]})', name: 'two parameters, six combinations', hidden: true },
+      { call: 'solution(lr, X2, y2, {"C": [0.003, 0.03, 0.3, 3, 30]})', expect: 'pd.DataFrame({"params": [{"C": 0.03}, {"C": 0.003}, {"C": 30}], "mean_test_score": [0.85, 0.84, 0.835]})', name: 'other data', hidden: true }
     ],
     hint: 'res.sort_values("rank_test_score").head(3)[["params", "mean_test_score"]].reset_index(drop=True), then round the score column.',
     solution: 'import pandas as pd\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(model, X, y, param_grid):\n    gs = GridSearchCV(model, param_grid, cv=5)\n    gs.fit(X, y)\n    res = pd.DataFrame(gs.cv_results_)\n    top = res.sort_values("rank_test_score").head(3)\n    out = top[["params", "mean_test_score"]].reset_index(drop=True)\n    out["mean_test_score"] = out["mean_test_score"].round(3)\n    return out\n',
-    walk: 'best_params_ hides how close the runners-up were. The results table shows it: here 7 and 11 neighbours are within half a point. Look at std_test_score too before trusting a tiny difference; rank_test_score is 1 for the best row.',
+    walk: 'best_params_ hides how close the runners-up were. The results table shows it: here C=0.1 and C=0.01 are within half a point. Look at std_test_score too before trusting a tiny difference; rank_test_score is 1 for the best row.',
     complexity: 'O(combinations x 5 x fit)' },
 
   { topic: 'cv', id: 'cv-14', title: 'RandomizedSearchCV: sample the grid',
@@ -269,7 +270,7 @@
       { call: 'solution(dt, X, y, {"max_depth": list(range(1, 11)), "min_samples_leaf": [1, 2, 5, 10]})', expect: "{'min_samples_leaf': 5, 'max_depth': 6}", name: '40 combinations, 5 tried' },
       { call: 'solution(lr, X, y, {"C": [0.001, 0.01, 0.1, 1, 10, 100, 1000]})', expect: "{'C': 0.1}", name: 'one parameter' },
       { call: 'sorted(solution(dt, X, y, {"max_depth": list(range(1, 11)), "min_samples_leaf": [1, 2, 5, 10]}).keys())', expect: "['max_depth', 'min_samples_leaf']", name: 'both keys present' },
-      { call: 'solution(knn, X, y, {"n_neighbors": list(range(1, 31)), "weights": ["uniform", "distance"]})', expect: "{'weights': 'distance', 'n_neighbors': 30}", name: 'KNN, 60 combinations', hidden: true }
+      { call: 'solution(dt, X, y, {"max_depth": list(range(1, 11)), "min_samples_leaf": [1, 2, 5, 10], "criterion": ["gini", "entropy"]})', expect: "{'min_samples_leaf': 5, 'max_depth': 8, 'criterion': 'gini'}", name: '80 combinations, 5 tried', hidden: true }
     ],
     hint: 'Same shape as GridSearchCV, but the second argument is called param_distributions and you add n_iter and random_state.',
     solution: 'from sklearn.model_selection import RandomizedSearchCV\n\ndef solution(model, X, y, param_distributions):\n    rs = RandomizedSearchCV(model, param_distributions, n_iter=5, cv=5, random_state=0)\n    rs.fit(X, y)\n    return rs.best_params_\n',
