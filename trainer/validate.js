@@ -27,7 +27,7 @@ function runPy(code, cases, opts) {
   const py = HARNESS + '\nimport sys, json\n_d = json.load(open(sys.argv[1]))\nprint(_ds_run(_d["code"], json.dumps(_d["cases"]), json.dumps(_d["opts"])))\n';
   const tmp = path.join(require('os').tmpdir(), 'tr_' + process.pid + '_' + Math.random().toString(36).slice(2) + '.json');
   fs.writeFileSync(tmp, JSON.stringify({ code, cases, opts }));
-  const r = cp.spawnSync(PYTHON, ['-I', '-c', py, tmp], { encoding: 'utf8', timeout: 120000 });
+  const r = cp.spawnSync(PYTHON, ['-I', '-c', py, tmp], { encoding: 'utf8', timeout: 120000, env: Object.assign({}, process.env, { OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' }) }); // single-threaded like the browser
   fs.unlinkSync(tmp);
   if (r.status !== 0) return { ok: false, error: (r.stderr || '').slice(-600) };
   try { return JSON.parse(r.stdout.trim().split('\n').pop()); } catch (e) { return { ok: false, error: 'bad runner output: ' + r.stdout.slice(-300) }; }
