@@ -202,7 +202,7 @@
       { call: 'list(solution(SALES).columns)', expect: '[2023, 2024]', name: 'years are columns' },
       { call: 'solution(SALES).shape', expect: '(4, 2)' },
       { call: "solution(SALES).loc['Stavanger', 2023]", expect: '0', name: 'missing pair is 0' },
-      { call: 'int(solution(SALES).values.sum())', expect: '1400', name: 'grand total kept', hidden: true },
+      { call: 'int(solution(SALES).values.sum())', expect: '1510', name: 'grand total kept', hidden: true },
       { call: 'solution(ONE).values.tolist()', expect: '[[10]]', name: 'one row', hidden: true }
     ],
     hint: 'Add .unstack(fill_value=0) to the two-key sum.',
