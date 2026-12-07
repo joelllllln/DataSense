@@ -271,7 +271,7 @@
     brief: 'A is a 1-D array already sorted in ascending order and xs is a 1-D array of thresholds. Return an int array the same length as xs where item i is how many values of A are strictly below xs[i].',
     fn: 'solution', sig: 'def solution(A, xs)',
     starter: 'import numpy as np\n\ndef solution(A, xs):\n    # np.searchsorted(A, xs) works on a whole array of xs\n    pass\n',
-    setup: 'rng = np.random.default_rng(0)\nBIG = rng.integers(0, 1000, size=1_000_000)\nBIGS = np.sort(BIG)\nBIGQ = rng.integers(0, 1001, size=1_000_000)\nBIGCUM = np.concatenate([[0], np.cumsum(np.bincount(BIG, minlength=1000))])\nBIGCOUNTS = BIGCUM[BIGQ]',
+    setup: 'rng = np.random.default_rng(0)\nBIG = rng.integers(0, 1000, size=1_000_000, dtype=np.int32)\nBIGS = np.sort(BIG)\nBIGQ = rng.integers(0, 1001, size=1_000_000)\nBIGCUM = np.concatenate([[0], np.cumsum(np.bincount(BIG, minlength=1000))])\nBIGCOUNTS = BIGCUM[BIGQ]',
     examples: [{ in: 'solution(np.array([10, 20, 30]), np.array([5, 20, 35]))', out: 'np.array([0, 1, 3])' }],
     tests: [
       { call: 'solution(np.array([10, 20, 30]), np.array([5, 20, 35]))', expect: 'np.array([0, 1, 3])' },

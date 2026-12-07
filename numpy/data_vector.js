@@ -230,7 +230,7 @@
     brief: 'keys is a 1-D array of non-negative ints and values is a 1-D array of numbers of the same length. Return a float array of length max(keys)+1 where position k holds the sum of the values whose key is k (0 for keys that never appear). No Python loop.',
     fn: 'solution', sig: 'def solution(keys, values)',
     starter: 'import numpy as np\n\ndef solution(keys, values):\n    # np.bincount(keys, weights=...)\n    pass\n',
-    setup: 'rng = np.random.default_rng(0)\nBIG = rng.integers(-100, 100, size=1_000_000)\nBIGK = rng.integers(0, 10, size=1_000_000)\nBIG_GROUPS = np.array([BIG[BIGK == k].sum() for k in range(10)], dtype=float)',
+    setup: 'rng = np.random.default_rng(0)\nBIG = rng.integers(-100, 100, size=1_000_000)\nBIGK = rng.integers(0, 10, size=1_000_000, dtype=np.int32)\nBIG_GROUPS = np.array([BIG[BIGK == k].sum() for k in range(10)], dtype=float)',
     examples: [{ in: 'solution(np.array([0, 1, 0, 2]), np.array([10, 20, 30, 40]))', out: 'np.array([40.0, 20.0, 40.0])' }],
     tests: [
       { call: 'solution(np.array([0, 1, 0, 2]), np.array([10, 20, 30, 40]))', expect: 'np.array([40.0, 20.0, 40.0])' },
