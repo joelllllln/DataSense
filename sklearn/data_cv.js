@@ -306,7 +306,6 @@
     tests: [
       { call: 'solution(X, y)', expect: "{'winner': 'LogisticRegression', 'test_accuracy': 0.9}" },
       { call: 'solution(Xm, ym)', expect: "{'winner': 'KNeighborsClassifier', 'test_accuracy': 0.9}", name: 'moons: KNN wins' },
-      { call: 'sorted(solution(X3, y3).keys())', expect: "['test_accuracy', 'winner']", name: 'two keys' },
       { call: 'solution(X2, y2)', expect: "{'winner': 'LogisticRegression', 'test_accuracy': 0.8}", name: 'other data', hidden: true },
       { call: 'solution(X3, y3)', expect: "{'winner': 'LogisticRegression', 'test_accuracy': 0.92}", name: 'four features', hidden: true }
     ],
