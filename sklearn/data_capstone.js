@@ -41,8 +41,8 @@
   ].join('\n');
   var S_FIT = [
     'LOGREG = make_pipe(LogisticRegression(max_iter=1000)).fit(X_train, y_train)',
-    'TUNED = make_pipe(RandomForestClassifier(n_estimators=100, max_depth=None, random_state=0)).fit(X_train, y_train)',
-    'TUNED2 = make_pipe(RandomForestClassifier(n_estimators=100, max_depth=None, random_state=0)).fit(X_tr2, y_tr2)',
+    'TUNED = make_pipe(RandomForestClassifier(n_estimators=50, max_depth=6, random_state=0)).fit(X_train, y_train)',
+    'TUNED2 = make_pipe(RandomForestClassifier(n_estimators=50, max_depth=6, random_state=0)).fit(X_tr2, y_tr2)',
     'BOOST = make_pipe(GradientBoostingClassifier(random_state=0)).fit(X_train, y_train)',
     'TREE = make_pipe(DecisionTreeClassifier(max_depth=3, random_state=0)).fit(X_train, y_train)'
   ].join('\n');
@@ -184,7 +184,7 @@
 
   { topic: 'capstone', id: 'capstone-08', title: 'Compare models in a loop',
     idea: 'Keep candidate models in a dict and loop over it: for name, model in models.items(): fit make_pipe(model), compute the test AUC, store it under name. max(aucs, key=aucs.get) returns the key with the highest value.',
-    brief: 'Compare three pipelines on the test rows by ROC AUC: "logreg" = LogisticRegression(max_iter=1000), "forest" = RandomForestClassifier(n_estimators=100, random_state=0), "boosting" = GradientBoostingClassifier(random_state=0). Return the name (a string) of the model with the highest AUC.',
+    brief: 'Compare three pipelines on the test rows by ROC AUC: "logreg" = LogisticRegression(max_iter=1000), "forest" = RandomForestClassifier(n_estimators=50, random_state=0), "boosting" = GradientBoostingClassifier(random_state=0). Return the name (a string) of the model with the highest AUC.',
     fn: 'solution', sig: SIG4,
     starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score\n\n' + SIG4 + ':\n    # models = {"logreg": ..., "forest": ..., "boosting": ...}\n    pass\n',
     setup: PREP + '\nXh_train, Xh_test, yh_train, yh_test = train_test_split(X.iloc[:100], y.iloc[:100], test_size=0.25, random_state=0, stratify=y.iloc[:100])',
@@ -192,12 +192,11 @@
     tests: [
       { call: 'solution(X_train, X_test, y_train, y_test)', expect: '"boosting"' },
       { call: 'solution(Xh_train, Xh_test, yh_train, yh_test)', expect: '"logreg"', name: 'first 100 customers' },
-      { call: 'solution(X_train, X_test, y_train, y_test) in ["logreg", "forest", "boosting"]', expect: 'True', name: 'one of the three names' },
       { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '"boosting"', name: 'another split', hidden: true },
       { call: 'solution(X_test, X_train, y_test, y_train)', expect: '"logreg"', name: 'train on the small part', hidden: true }
     ],
     hint: 'Fill a dict aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1]) inside the loop, then return max(aucs, key=aucs.get).',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score\n\n' + SIG4 + ':\n    models = {\n        "logreg": LogisticRegression(max_iter=1000),\n        "forest": RandomForestClassifier(n_estimators=100, random_state=0),\n        "boosting": GradientBoostingClassifier(random_state=0),\n    }\n    aucs = {}\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n    return max(aucs, key=aucs.get)\n',
+    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score\n\n' + SIG4 + ':\n    models = {\n        "logreg": LogisticRegression(max_iter=1000),\n        "forest": RandomForestClassifier(n_estimators=50, random_state=0),\n        "boosting": GradientBoostingClassifier(random_state=0),\n    }\n    aucs = {}\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n    return max(aucs, key=aucs.get)\n',
     walk: 'Because every model sits in the same make_pipe wrapper, the loop body is identical for all three. On the main split boosting wins (0.96 against 0.95 for the forest and 0.92 for logistic regression); on the small 100-customer frame the simple model wins. The winner depends on the data, which is exactly why we compare instead of guessing.',
     complexity: 'O(n * trees)', capstone: false },
 
@@ -212,24 +211,24 @@
       { call: 'solution(X, y, GradientBoostingClassifier(random_state=0))', expect: '0.914' },
       { call: 'solution(X, y, LogisticRegression(max_iter=1000))', expect: '0.923', name: 'logistic regression' },
       { call: 'solution(X, y, DecisionTreeClassifier(max_depth=3, random_state=0))', expect: '0.789', name: 'a single tree' },
-      { call: 'solution(X, y, RandomForestClassifier(n_estimators=50, random_state=0))', expect: '0.917', name: 'random forest', hidden: true }
+      { call: 'solution(X_train, y_train, LogisticRegression(max_iter=1000))', expect: '0.927', name: 'training rows only', hidden: true }
     ],
     hint: 'cross_val_score returns an array of five scores; return round(float(scores.mean()), 3).',
     solution: 'from sklearn.model_selection import cross_val_score, StratifiedKFold\n\ndef solution(X, y, model):\n    cv = StratifiedKFold(5, shuffle=True, random_state=0)\n    scores = cross_val_score(make_pipe(model), X, y, cv=cv, scoring="roc_auc")\n    return round(float(scores.mean()), 3)\n',
-    walk: 'Under cross-validation the three models are much closer (0.923, 0.917, 0.914) than on the single test split, where boosting looked clearly best. The split in step 08 was partly luck. Passing the pipeline, not the bare model, keeps the scaler inside each fold. StratifiedKFold keeps the churn rate equal in every fold.',
+    walk: 'Under cross-validation logistic regression (0.923) edges out boosting (0.914), the opposite of the single test split in step 08, where boosting looked clearly best. One split is partly luck. Passing the pipeline, not the bare model, keeps the scaler inside each fold. StratifiedKFold keeps the churn rate equal in every fold.',
     complexity: 'O(k * n * trees)', capstone: false },
 
   { topic: 'capstone', id: 'capstone-10', title: 'Tune the forest with GridSearchCV',
     idea: 'GridSearchCV(pipe, {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc") tries every value with cross-validation and refits the best one. Parameters of a pipeline step are written step__param, so "model__max_depth" reaches the forest inside the pipeline. .best_params_ is a dict.',
-    brief: 'Build make_pipe(RandomForestClassifier(n_estimators=50, random_state=0)). Grid-search model__max_depth over [3, 6, None] with cv=3 and scoring="roc_auc" on the training data. Return best_params_ (a dict).',
+    brief: 'Build make_pipe(RandomForestClassifier(n_estimators=10, random_state=0)); a small forest keeps the search fast. Grid-search model__max_depth over [3, 6, None] with cv=3 and scoring="roc_auc" on the training data. Return best_params_ (a dict).',
     fn: 'solution', sig: 'def solution(X_train, y_train)',
     starter: 'from sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(X_train, y_train):\n    # the step is named "model", so the key is "model__max_depth"\n    pass\n',
     setup: PREP + '\n' + S_MODELS,
-    examples: [{ in: 'solution(X_train, y_train)', out: '{"model__max_depth": None}' }],
+    examples: [{ in: 'solution(X_train, y_train)', out: '{"model__max_depth": 6}' }],
     tests: [
-      { call: 'solution(X_train, y_train)', expect: '{"model__max_depth": None}' },
+      { call: 'solution(X_train, y_train)', expect: '{"model__max_depth": 6}' },
       { call: 'list(solution(X_train, y_train))', expect: '["model__max_depth"]', name: 'the key names the step' },
-      { call: 'solution(X, y)', expect: '{"model__max_depth": None}', name: 'all rows' },
+      { call: 'solution(X, y)', expect: '{"model__max_depth": 6}', name: 'all rows' },
       { call: 'solution(X_tr2, y_tr2)', expect: '{"model__max_depth": None}', name: 'another split', hidden: true }
     ],
     hint: 'grid = GridSearchCV(make_pipe(forest), {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc"); grid.fit(X_train, y_train); grid.best_params_.',
