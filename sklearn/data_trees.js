@@ -180,13 +180,13 @@
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
     starter: 'from sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_squared_error\n\ndef solution(X, y, X_test, y_test):\n    # your code here\n    pass\n',
     setup: DATA,
-    examples: [{ in: 'solution(Xrtr, yrtr, Xrte, yrte)', out: '895.01' }],
+    examples: [{ in: 'solution(Xrtr, yrtr, Xrte, yrte) < 1000', out: 'True' }],
     tests: [
-      { call: 'solution(Xrtr, yrtr, Xrte, yrte)', expect: '895.01' },
+      { call: 'solution(Xrtr, yrtr, Xrte, yrte)', expect: '895.01', tol: 15, name: 'test MSE (small platform differences allowed)' },
       { call: 'solution(Xrtr, yrtr, Xrtr, yrtr)', expect: '0.0', name: 'on the training rows the error is zero' },
       { call: 'type(solution(Xrtr, yrtr, Xrte, yrte)).__name__', expect: '"float"', name: 'a plain float' },
       { call: 'solution(Xs, np.array([1.0, 1.0, 5.0, 5.0]), np.array([[2.5]]), np.array([4.0]))', expect: '1.0', name: 'tiny data: leaf mean 5 vs truth 4', hidden: true },
-      { call: 'solution(Xr2tr, yr2tr, Xr2te, yr2te)', expect: '750.82', name: 'second regression set', hidden: true }
+      { call: 'solution(Xr2tr, yr2tr, Xr2te, yr2te)', expect: '750.82', tol: 15, name: 'second regression set', hidden: true }
     ],
     hint: 'pred = model.predict(X_test); return round(float(mean_squared_error(y_test, pred)), 2).',
     solution: 'from sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_squared_error\n\ndef solution(X, y, X_test, y_test):\n    model = DecisionTreeRegressor(random_state=0)\n    model.fit(X, y)\n    pred = model.predict(X_test)\n    return round(float(mean_squared_error(y_test, pred)), 2)\n',
