@@ -218,7 +218,7 @@
       list.appendChild(row);
     });
     app.appendChild(list);
-    var r = h('<div class="foot"><a href="study/" style="color:var(--blue)">Study the ideas first (bite-sized cards) ›</a> · <a href="notes/" style="color:var(--blue)">Simple notes ›</a><br><button class="btn ghost sm">Reset all progress</button></div>');
+    var r = h('<div class="foot"><a href="study/" style="color:var(--blue)">Study the ideas first (bite-sized cards) ›</a> · <a href="notes/" style="color:var(--blue)">Simple notes ›</a><br><a href="../numpy/" style="color:var(--blue)">NumPy Trainer ›</a> · <a href="../pandas/" style="color:var(--blue)">pandas Trainer ›</a> · <a href="../sklearn/" style="color:var(--blue)">scikit-learn Trainer ›</a><br><button class="btn ghost sm">Reset all progress</button></div>');
     r.querySelector('button').onclick = function () { if (confirm('Reset progress on every lesson?')) { P = {}; saveP(); home(); } };
     app.appendChild(r);
   }
