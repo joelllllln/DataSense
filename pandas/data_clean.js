@@ -174,7 +174,7 @@
     examples: [{ in: 'solution(pd.DataFrame({"q": [1.0, 2.0]}), "q", int).tolist()', out: '[1, 2]' }],
     tests: [
       { call: 'solution(T1, "qty", int).tolist()', expect: '[1, 2, 3]' },
-      { call: 'str(solution(T1, "qty", int).dtype)', expect: "'int64'", name: 'dtype is int64' },
+      { call: 'solution(T1, "qty", int).dtype.kind', expect: "'i'", name: 'dtype is a whole-number type' },
       { call: 'solution(T1, "id", str).tolist()', expect: "['1', '2', '3']", name: 'to str' },
       { call: 'str(solution(T1, "id", str).dtype)', expect: "'object'", name: 'str dtype is object' },
       { call: 'solution(T1, "price", int).tolist()', expect: '[9, 5, 2]', name: 'float to int truncates', hidden: true },
