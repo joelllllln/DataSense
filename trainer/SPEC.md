@@ -84,3 +84,11 @@ Per test optional: name, hidden, unordered, tol.
   Python strings. Code ASCII only.
 - Run `node trainer/validate.js <app> <app>/data_<topic>.js` and fix everything it reports until it prints `OK`
   (a "no big input" warning is acceptable only on lessons where a big input makes no sense).
+
+## Pyodide gotchas (the browser is 32-bit WebAssembly)
+
+- Default integer dtype is **int32** in the browser but int64 on a desktop. Never test `str(A.dtype)` of a default
+  int array; use an explicit dtype (`np.array(..., dtype=np.int64)`) or test `A.dtype.kind == 'i'`. Floats are
+  float64 everywhere, so `str(A.dtype) == 'float64'` is fine.
+- `np.arange`, `np.zeros` etc. follow the same rule; sums of big int arrays are fine (compare values, not dtypes).
+- pandas integer columns: compare values, not dtype strings; `check_dtype=False` is already on for frames.
