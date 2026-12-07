@@ -32,13 +32,13 @@ function walk(dir, out) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) { if (e.name !== 'simple') walk(p, out); return; }
-    if (/\.(html|js|webmanifest|png)$/.test(e.name) && !/^(sw|build_sw|validate|build_doc)\.js$/.test(e.name)) out.push(p.split(path.sep).join('/'));
+    if (/\.(html|js|css|webmanifest|png)$/.test(e.name) && !/^(sw|build_sw|validate|build_doc)\.js$/.test(e.name)) out.push(p.split(path.sep).join('/'));
   });
 }
 const siblings = [];
-['notes', 'codility'].forEach(d => { if (fs.existsSync(d)) walk(d, siblings); });
+['notes', 'codility', 'trainer', 'numpy', 'pandas', 'sklearn'].forEach(d => { if (fs.existsSync(d)) walk(d, siblings); });
 siblings.sort();
-const siblingDirs = ['notes/', 'codility/', 'codility/study/', 'codility/notes/'].filter(d => fs.existsSync(d));
+const siblingDirs = ['notes/', 'codility/', 'codility/study/', 'codility/notes/', 'numpy/', 'pandas/', 'sklearn/'].filter(d => fs.existsSync(d));
 
 // Deduplicate, keep order: shell first, then data/scripts, then static
 const assets = [];

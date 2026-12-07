@@ -1,0 +1,47 @@
+{
+  "name": "scikit-learn Trainer",
+  "short_name": "scikit-learn",
+  "description": "One tiny scikit-learn idea per lesson, in order, from fit and predict to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).",
+  "start_url": ".",
+  "scope": ".",
+  "id": "sklearn-trainer",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F4EF",
+  "theme_color": "#1F2933",
+  "categories": [
+    "education"
+  ],
+  "lang": "en",
+  "icons": [
+    {
+      "src": "../favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
