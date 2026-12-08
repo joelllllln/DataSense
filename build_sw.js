@@ -36,9 +36,9 @@ function walk(dir, out) {
   });
 }
 const siblings = [];
-['notes', 'codility', 'trainer', 'numpy', 'pandas', 'sklearn'].forEach(d => { if (fs.existsSync(d)) walk(d, siblings); });
+['notes', 'codility', 'trainer', 'numpy', 'pandas', 'sklearn', 'mlrev'].forEach(d => { if (fs.existsSync(d)) walk(d, siblings); });
 siblings.sort();
-const siblingDirs = ['notes/', 'codility/', 'codility/study/', 'codility/notes/', 'numpy/', 'pandas/', 'sklearn/'].filter(d => fs.existsSync(d));
+const siblingDirs = ['notes/', 'codility/', 'codility/study/', 'codility/notes/', 'numpy/', 'pandas/', 'sklearn/', 'mlrev/'].filter(d => fs.existsSync(d));
 
 // Deduplicate, keep order: shell first, then data/scripts, then static
 const assets = [];
