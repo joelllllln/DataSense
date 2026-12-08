@@ -55,7 +55,7 @@
       ],
       works: [
         { type: 'info', title: 'The algorithm',
-          body: '1. Score z = β₀ + Σβᵢxᵢ per row.\n2. Sigmoid: p = 1/(1 + e⁻ᶻ) = P(y=1|x).\n3. Loss = mean log loss + penalty.\n4. Gradient: (1/n) Σ (pᵢ − yᵢ) xᵢⱼ.\n5. Update βⱼ ← βⱼ − α·gradient (or lbfgs).\n6. Repeat until tol or max_iter.\n7. Predict 1 if p ≥ 0.5.' },
+          body: '1. Score z = β₀ + Σβᵢxᵢ per row.\n2. Sigmoid: p = 1/(1+e⁻ᶻ) = P(y=1|x).\n3. Loss = mean log loss + penalty.\n4. Gradient: (1/n)Σ(pᵢ−yᵢ)xᵢⱼ.\n5. Update βⱼ ← βⱼ − α·gradient (or lbfgs).\n6. Repeat until tol or max_iter.\n7. Predict 1 if p ≥ 0.5.' },
         { type: 'info', title: 'The sigmoid',
           body: 'z is the linear score, any real number. σ squashes it into (0, 1) so it can be read as a probability.\nσ(0) = 0.5, σ(2) ≈ 0.88, σ(−2) ≈ 0.12.\nIts derivative σ(1 − σ) is what makes the gradient so tidy.',
           code: 'σ(z) = 1 / (1 + e^(−z))\nz = β₀ + β₁x₁ + … + βₐxₐ\nσ′(z) = σ(z)·(1 − σ(z))' },
@@ -63,7 +63,7 @@
           body: 'p = P(y=1). Odds = p/(1−p): p = 0.75 is odds of 3 to 1.\nThe logit is the natural log of the odds and is the inverse of the sigmoid.\nThe model is LINEAR in log-odds: each βⱼ adds a fixed amount to the log-odds per unit of xⱼ.',
           code: 'odds = p / (1 − p)\nlogit(p) = ln( p / (1 − p) ) = β₀ + Σβᵢxᵢ' },
         { type: 'info', title: 'Decision boundary and threshold',
-          body: 'p ≥ 0.5 is exactly z ≥ 0, so the boundary is the hyperplane where the score is zero.\nThe threshold t is a free choice. Lower t: more positives, higher recall, lower precision. Raise t for the opposite.\nPick t from the ROC or PR curve, or from error costs.\npredict() fixes t = 0.5; use predict_proba to change it.',
+          body: 'p ≥ 0.5 ⇔ z ≥ 0, so the boundary is the hyperplane z = 0.\nLower t: more positives, higher recall, lower precision; raise t for the opposite.\nPick t from ROC/PR curves or error costs.\npredict() uses t = 0.5; predict_proba lets you change it.',
           code: 'predict 1 if p ≥ t      (default t = 0.5)\np ≥ 0.5  ⇔  z ≥ 0\nboundary: β₀ + Σβᵢxᵢ = 0' },
         { type: 'info', title: 'Log loss / cross-entropy',
           body: 'n rows. yᵢ ∈ {0, 1} true label. pᵢ = σ(zᵢ) predicted P(y=1).\nOne term is live per row: −ln pᵢ when yᵢ = 1, −ln(1 − pᵢ) when yᵢ = 0.\nRight class with full confidence costs 0; wrong class with full confidence costs → ∞.\nConvex in β.',
@@ -106,7 +106,7 @@
         { type: 'info', title: 'Strengths and limitations',
           body: 'STRENGTHS: fast to train and predict; convex, one optimum, no seeds; outputs calibrated probabilities; interpretable odds ratios; regularises easily; handles sparse high-d data.\nLIMITATIONS: linear boundary only (reason: single weighted sum); needs scaling for the penalty; weak on interactions; coefficients unstable under collinearity; diverges on separable data without penalty.' },
         { type: 'info', title: 'Exam traps',
-          body: 'It is a CLASSIFIER despite the name.\nC is inverse: small C = strong penalty.\nStandardise before regularising; fit the scaler on train only.\nThreshold 0.5 is not sacred: move it on imbalanced data; judge by ROC-AUC or F1, not accuracy.\nβ is a change in log-odds, not probability.\nliblinear cannot do multinomial; elasticnet needs saga.' },
+          body: 'A CLASSIFIER despite the name.\nC is inverse: small C = strong penalty.\nScale before regularising; fit scaler on train only.\nMove the 0.5 threshold on imbalanced data; judge by ROC-AUC or F1, not accuracy.\nβ is log-odds, not probability.\nliblinear cannot do multinomial; elasticnet needs saga.' },
         { type: 'info', title: 'Logistic vs linear regression',
           body: 'Same linear score; everything after it differs.',
           table: [
@@ -119,9 +119,9 @@
             ['Metrics', 'R², RMSE, MAE', 'accuracy, F1, ROC-AUC, log loss']
           ] },
         { type: 'info', title: 'Compared with its neighbours',
-          body: 'vs kNN: logistic is parametric, linear, O(d) to predict, gives probabilities; kNN is lazy, non-linear, O(n·d) to predict.\nvs SVM: both linear; SVM maximises the margin, hinge loss, no probabilities by default.\nvs Naive Bayes: generative, assumes independent features; logistic is discriminative, more accurate given enough data.\nvs Trees: capture interactions, no scaling needed.' },
+          body: 'vs kNN: parametric, linear, O(d) predict, probabilities; kNN lazy, non-linear, O(n·d) predict.\nvs SVM: both linear; SVM maximises margin, hinge loss, no probabilities by default.\nvs Naive Bayes: generative, assumes independent features; logistic is discriminative, more accurate given enough data.\nvs Trees: capture interactions, no scaling needed.' },
         { type: 'info', title: 'In 20 seconds',
-          body: 'If asked to describe logistic regression: a linear classifier. It computes z = β₀ + Σβᵢxᵢ, squashes it with the sigmoid into P(y=1), and predicts class 1 when p ≥ 0.5. Trained by minimising log loss, usually with an L2 penalty, C = 1/λ. Each coefficient is a change in log-odds; e^β is the odds ratio.' },
+          body: 'If asked to describe logistic regression: a linear classifier. Score z = β₀ + Σβᵢxᵢ, sigmoid → P(y=1), predict 1 if p ≥ 0.5. Trained by minimising log loss with an L2 penalty, C = 1/λ. Coefficients are log-odds; e^β is the odds ratio.' },
         { type: 'recall', q: 'When would you use logistic regression and when would you avoid it?',
           a: 'Use: binary or multiclass classification with a roughly linear boundary; you need calibrated probabilities or interpretable odds ratios; large or sparse data; a fast baseline.\nAvoid: strongly non-linear boundaries or heavy feature interactions (use trees, boosting, kernel SVM); a continuous target (linear regression); perfectly separable data without a penalty; collinear features when you must interpret coefficients.',
           keywords: ['linear boundary', 'probabilities', 'odds ratios', 'non-linear', 'continuous target', 'separable'] },
