@@ -23,10 +23,11 @@
   function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').split(/\n\s*\n/).map(function (p) { return '<p>' + p.replace(/\n/g, '<br>') + '</p>'; }).join(''); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function tableEl(rows) {
-    var t = h('<table class="t"><thead><tr></tr></thead><tbody></tbody></table>');
+    var wrap = h('<div class="tw"></div>');
+    var t = h('<table class="t"><thead><tr></tr></thead><tbody></tbody></table>'); wrap.appendChild(t);
     rows[0].forEach(function (c) { t.querySelector('thead tr').appendChild(h('<th>' + esc(c) + '</th>')); });
     rows.slice(1).forEach(function (r) { var tr = h('<tr></tr>'); r.forEach(function (c) { tr.appendChild(h('<td>' + md(String(c)).replace(/^<p>|<\/p>$/g, '') + '</td>')); }); t.querySelector('tbody').appendChild(tr); });
-    return t;
+    return wrap;
   }
   function infoBody(c) {
     var w = h('<div class="body"></div>'); w.innerHTML = md(c.body);

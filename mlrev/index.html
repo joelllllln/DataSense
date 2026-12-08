@@ -79,7 +79,10 @@ pre.code{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);padding:6px 8px;border-bottom:1px solid var(--rule)}
 table.t td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
-table.t td:first-child{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+table.t td:first-child{font-family:var(--mono);font-size:13px;word-break:break-word}
+.card{overflow:hidden;min-width:0}
+.card .body{min-width:0}
 .answer{border-left:4px solid var(--purple);background:var(--purple-soft);padding:12px 14px;border-radius:10px;font-size:16px;line-height:1.5;white-space:pre-wrap}
 .kw{display:flex;flex-wrap:wrap;gap:6px}
 .kw span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--purple-soft);color:var(--purple);font-weight:600}
