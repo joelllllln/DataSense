@@ -94,7 +94,7 @@
     var p = h('<div class="panel"><h2>Three stages</h2></div>');
     STAGES.forEach(function (s) {
       var cs = cards(m, s.id), n = cs.filter(seen).length;
-      var row = h('<button class="model"><div class="n"><b>Stage ' + s.n + ' · ' + esc(s.name) + '</b><span>' + esc(s.long) + ' · ' + n + ' / ' + cs.length + '</span></div><div class="stg"><i class="' + stageState(m, s.id) + '"></i></div><span class="chev">›</span></button>');
+      var row = h('<button class="model"><div class="n"><b>Stage ' + s.n + ' · ' + esc(s.name) + '</b><span style="white-space:normal">' + esc(s.long) + ' · ' + n + ' / ' + cs.length + '</span></div><div class="stg"><i class="' + stageState(m, s.id) + '"></i></div><span class="chev">›</span></button>');
       row.onclick = function () { var first = cs.findIndex(function (c) { return !seen(c); }); stage(m, s, first < 0 ? 0 : first); };
       p.appendChild(row);
     });
