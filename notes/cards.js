@@ -99,7 +99,7 @@ window.DECKS = [
 ['What is the VIF test?',
  'A test for multicollinearity.\n• Pick a feature and train a linear regression model predicting that feature using all the other features\n• Get the R² of that regression\n• VIF = 1 / (1 − R²)'],
 ['How do you read VIF scores?',
- '1 = no overlap\n1–5 = fine\n5–10 = potential issue\n10+ = issue'],
+ '1 = no overlap\n1–5 = fine\n5–10 = potential issue\n10+ = issue']
 ]},
 
 { id: 'gd', name: 'Gradient Descent', cards: [
@@ -112,7 +112,7 @@ window.DECKS = [
 ['What are the advantages of gradient descent?',
  'Scalable to big datasets, works with a lot of features, more efficient than OLS.'],
 ['What are the limitations of gradient descent?',
- 'Can be slow on large datasets. You need to estimate a learning rate. It can get stuck in a local minimum, not the true global minimum.'],
+ 'Can be slow on large datasets. You need to estimate a learning rate. It can get stuck in a local minimum, not the true global minimum.']
 ]},
 
 { id: 'logreg', name: 'Logistic Regression', cards: [
@@ -133,7 +133,7 @@ window.DECKS = [
 ['What are the cons of logistic regression?',
  'Struggles with complex non-linear patterns. Sensitive to multicollinearity. Affected by outliers. Less powerful than most classification ML models.'],
 ['What are log odds?',
- 'The log of p / (1 − p). Turns a 0–1 probability into any number. The sigmoid turns it back into 0–1.'],
+ 'The log of p / (1 − p). Turns a 0–1 probability into any number. The sigmoid turns it back into 0–1.']
 ]},
 
 { id: 'tree', name: 'Decision Trees', cards: [
@@ -174,7 +174,7 @@ window.DECKS = [
 ['What is ccp_alpha?',
  'Cost Complexity Pruning. Gets rid of branches after the tree is grown.'],
 ['What is min_samples_split?',
- 'The minimum samples needed for a split.'],
+ 'The minimum samples needed for a split.']
 ]},
 
 { id: 'knn', name: 'KNN', cards: [
@@ -203,7 +203,7 @@ window.DECKS = [
 ['How do you find the best K?',
  'Cross-validation: run with different K values and evaluate with your chosen evaluation metric.'],
 ['What is the curse of dimensionality?',
- 'As the number of features increases, the distance between points grows, making relationships harder to find.'],
+ 'As the number of features increases, the distance between points grows, making relationships harder to find.']
 ]},
 
 { id: 'dist', name: 'Distance Metrics', cards: [
@@ -216,7 +216,7 @@ window.DECKS = [
 ['What is Manhattan distance?',
  'The total distance moving only vertically and horizontally in straight lines.'],
 ['What are the pros and cons of Manhattan distance?',
- 'Pros: good in high-dimensional data, less sensitive to outliers.\nCons: doesn’t reflect the true straight-line distance, not good with diagonal relationships.'],
+ 'Pros: good in high-dimensional data, less sensitive to outliers.\nCons: doesn’t reflect the true straight-line distance, not good with diagonal relationships.']
 ]},
 
 { id: 'nb', name: 'Naive Bayes', cards: [
@@ -247,7 +247,7 @@ window.DECKS = [
 ['What is numerical underflow?',
  'Multiplying lots of small probabilities together creates an infinitely small number. So instead you take the log of every number.'],
 ['What is Laplace smoothing?',
- 'Add a tiny probability to missing values so they don’t zero out the equation.'],
+ 'Add a tiny probability to missing values so they don’t zero out the equation.']
 ]},
 
 { id: 'svm', name: 'SVM', cards: [
@@ -271,8 +271,10 @@ window.DECKS = [
  'The loss function penalising misclassified points or margin violations, with regularisation.'],
 ['What is the dual problem?',
  'Solving for the Lagrange multipliers associated with the support vectors, which allows the kernel trick and efficient computation.'],
-['How does a hard linear SVM work?',
- '• Find the points from each class that are closest to the other class. These are the support vectors\n• Draw two parallel lines, one through each class’s support vectors, with no points between them\n• Rotate and move the lines together until the gap between them (the margin) is as wide as possible\n• Draw the decision boundary halfway between the two lines. New points are classified by which side they fall on'],
+['How does a hard linear SVM work (part 1 of 2)?',
+ '• Find the points from each class that are closest to the other class. These are the support vectors\n• Draw two parallel lines, one through each class’s support vectors, with no points between them'],
+['How does a hard linear SVM work (part 2 of 2)?',
+ '• Rotate and move the lines together until the gap between them (the margin) is as wide as possible\n• Draw the decision boundary halfway between the two lines. New points are classified by which side they fall on'],
 ['What is the advantage of a wide margin?',
  'Generalises better to new data, so less overfitting.'],
 ['What is the disadvantage of a wide margin?',
@@ -322,7 +324,7 @@ window.DECKS = [
 ['When should you use an RBF kernel?',
  'When the shape is complex or unknown. It can fit any shape, but it is easy to overfit.'],
 ['What are the params of SVM?',
- '• C: penalty for violations\n• gamma: how fast similarity fades\n• degree (polynomial): power of the combinations\n• class_weight = balanced: changes the loss function to adjust for class size\n• probability: allows giving a probability, not just a fixed class prediction'],
+ '• C: penalty for violations\n• gamma: how fast similarity fades\n• degree (polynomial): power of the combinations\n• class_weight = balanced: changes the loss function to adjust for class size\n• probability: allows giving a probability, not just a fixed class prediction']
 ]},
 
 { id: 'kmeans', name: 'K-Means', cards: [
@@ -340,21 +342,27 @@ window.DECKS = [
  'Badly placed random starting centroids can lead you to a poor local minimum.'],
 ['What are the pros of K-Means?',
  'Fast, scales well to large datasets. Works well on blob clusters.'],
-['What are the cons of K-Means?',
- '• Must choose K in advance\n• Sensitive to badly placed starting centroids\n• Sensitive to outliers, as they pull the centroid mean towards them\n• Assumes blob-like clusters of similar size\n• Requires feature scaling\n• Only works with continuous data\n• Not probabilistic, each point belongs to one cluster\n• Struggles with high dimensionality'],
+['What are the cons of K-Means (part 1 of 2)?',
+ '• Must choose K in advance\n• Sensitive to badly placed starting centroids\n• Sensitive to outliers, as they pull the centroid mean towards them\n• Assumes blob-like clusters of similar size'],
+['What are the cons of K-Means (part 2 of 2)?',
+ '• Requires feature scaling\n• Only works with continuous data\n• Not probabilistic, each point belongs to one cluster\n• Struggles with high dimensionality'],
 ['What are the K-Means params?',
- '• n_clusters: the K value\n• init: how the centroids are placed, kmeans++ or random\n• n_init: how many times to run with different starting centroids\n• max_iter: maximum number of iterations per run\n• tol: how small a centroid movement counts as “stopped moving”'],
+ '• n_clusters: the K value\n• init: how the centroids are placed, kmeans++ or random\n• n_init: how many times to run with different starting centroids\n• max_iter: maximum number of iterations per run\n• tol: how small a centroid movement counts as “stopped moving”']
 ]},
 
 { id: 'clusteval', name: 'Cluster Scores', cards: [
 ['What is the Davies-Bouldin index?',
  'Measures how much each cluster overlaps with its most similar neighbouring cluster. A low number is better.'],
-['How is the Davies-Bouldin index calculated?',
- '• Find the scatter of each cluster: the average distance of its points from the centroid\n• Measure the distance between each pair of centroids\n• For each cluster pair, add their two scatters and divide by the distance between the two centroids\n• Keep the worst score for each cluster\n• Average those worst scores'],
+['How is the Davies-Bouldin index calculated (part 1 of 2)?',
+ '• Find the scatter of each cluster: the average distance of its points from the centroid\n• Measure the distance between each pair of centroids\n• For each cluster pair, add their two scatters and divide by the distance between the two centroids'],
+['How is the Davies-Bouldin index calculated (part 2 of 2)?',
+ '• Keep the worst score for each cluster\n• Average those worst scores'],
 ['What is the Calinski-Harabasz index?',
  'Between-cluster spread divided by within-cluster spread. A higher score = better clusters.'],
-['How is the Calinski-Harabasz index calculated?',
- '• Find the overall centre of all the data, and the mean centre of each cluster\n• Between-cluster spread: measure each centroid’s distance from the overall centre, square it, then multiply by the number of points in that cluster. Big = better\n• Within-cluster spread: for each point, measure how far it is from its cluster centre and square it. Small = better\n• Divide between-cluster spread by within-cluster spread'],
+['How is the Calinski-Harabasz index calculated (part 1 of 2)?',
+ '• Find the overall centre of all the data, and the mean centre of each cluster\n• Between-cluster spread: measure each centroid’s distance from the overall centre, square it, then multiply by the number of points in that cluster. Big = better'],
+['How is the Calinski-Harabasz index calculated (part 2 of 2)?',
+ '• Within-cluster spread: for each point, measure how far it is from its cluster centre and square it. Small = better\n• Divide between-cluster spread by within-cluster spread']
 ]},
 
 { id: 'hier', name: 'Hierarchical Clustering', cards: [
@@ -375,12 +383,14 @@ window.DECKS = [
 ['What is Ward’s method?',
  'Find the inertia / spread of every cluster. Calculate what the spread would become if you merged each pair. Pick the option with the lowest increase in spread.\nPros: makes tight, even clusters, less affected by noise than min or max.\nCons: assumes round clusters, sensitive to outliers.'],
 ['How does hierarchical divisive clustering work?',
- '• Start with all data points in one cluster\n• Split the cluster by finding the two most dissimilar points and assigning every other point to its nearest one\n• Repeat until each data point is its own cluster'],
+ '• Start with all data points in one cluster\n• Split the cluster by finding the two most dissimilar points and assigning every other point to its nearest one\n• Repeat until each data point is its own cluster']
 ]},
 
 { id: 'dbscan', name: 'DBSCAN', cards: [
-['How does DBSCAN work?',
- '• Label all core points: a point is core if it has at least min_samples points within its eps radius\n• A non-core point with one or more core neighbours becomes a border point\n• If no neighbour is a core point, it becomes a noise point\n• A cluster starts at each core point and spreads. Every core point touching another core point joins the same cluster. It stops spreading at border points'],
+['How does DBSCAN work (part 1 of 2)?',
+ '• Label all core points: a point is core if it has at least min_samples points within its eps radius\n• A non-core point with one or more core neighbours becomes a border point'],
+['How does DBSCAN work (part 2 of 2)?',
+ '• If no neighbour is a core point, it becomes a noise point\n• A cluster starts at each core point and spreads. Every core point touching another core point joins the same cluster. It stops spreading at border points'],
 ['What are the DBSCAN params?',
  '• eps: the radius of the neighbourhood around a data point\n• min_samples (MinPts): the minimum number of points required within the eps radius to form a dense region. Rule of thumb: number of dimensions × 2\n• metric: the distance metric, Euclidean or Manhattan'],
 ['What are the pros of DBSCAN?',
@@ -388,7 +398,7 @@ window.DECKS = [
 ['What are the cons of DBSCAN?',
  'Very sensitive to eps and min_samples. Requires feature scaling. Suffers from the curse of dimensionality. Slow on very large datasets.'],
 ['When should you use DBSCAN?',
- 'Irregular shapes, and when you need to be robust to outliers.'],
+ 'Irregular shapes, and when you need to be robust to outliers.']
 ]},
 
 { id: 'pca', name: 'PCA', cards: [
@@ -402,14 +412,16 @@ window.DECKS = [
  'Being at a right angle to all previous PCs lets each one capture new information not already captured by the previous PCs.'],
 ['Why is PC1 always the most informative, with each following PC less and less?',
  'PC1 captures the maximum spread, and each PC after it explains the same or less than the one before it.'],
-['What are the steps of PCA?',
- '• Standardise the data: make every feature have a mean of 0 and std of 1\n• Calculate the covariance matrix\n• Calculate the eigenvectors and eigenvalues\n• PC1 is the direction with the greatest eigenvalue\n• Find each next component as the line at a right angle to the previous ones\n• Pick the number of PCs you want: fewer PCs means fewer features but less information captured'],
+['What are the steps of PCA (part 1 of 2)?',
+ '• Standardise the data: make every feature have a mean of 0 and std of 1\n• Calculate the covariance matrix\n• Calculate the eigenvectors and eigenvalues'],
+['What are the steps of PCA (part 2 of 2)?',
+ '• PC1 is the direction with the greatest eigenvalue\n• Find each next component as the line at a right angle to the previous ones\n• Pick the number of PCs you want: fewer PCs means fewer features but less information captured'],
 ['What are the pros of PCA?',
  'Reduces overfitting by removing less useful dimensions. Removes multicollinearity, since components at right angles are uncorrelated. Reduces noise by dropping low-variance components.'],
 ['What are the cons of PCA?',
  '• Components are hard to interpret, since each is a mix of features\n• Requires feature scaling\n• Information loss\n• Sensitive to outliers, since they can inflate variance in their direction\n• Only captures linear relationships\n• Only works on numeric data'],
 ['When should you use PCA?',
- 'Lots of features. Highly correlated features. Visualising high-dimensional data. Dimensionality reduction for slow models or distance-based models.'],
+ 'Lots of features. Highly correlated features. Visualising high-dimensional data. Dimensionality reduction for slow models or distance-based models.']
 ]},
 
 { id: 'tsne', name: 't-SNE', cards: [
@@ -443,12 +455,14 @@ window.DECKS = [
  'The t-distribution has longer tails, so a 1% similarity that happens at a short distance on the Gaussian only happens much further along on the t-distribution. To match its original similarity, the point gets pushed much further away on the map. This solves the crowding problem: a 2D map doesn’t have enough room to fit all the medium-distance points around each point. Far points are pushed further away and close points pulled slightly closer, which stops clusters crushing together in the centre and gives tight, well-separated clusters.'],
 ['What is KL divergence?',
  'A score of how close two sets of probabilities are.\n• Take real % / map %, giving the ratio of how far off the map is\n• Take the log of that ratio\n• Multiply that log ratio by the real %, which adds importance to closer points\n• Each pair gets a score. The higher the number, the worse the mapping. Sum all the scores for the total mapping score'],
-['What are the steps of t-SNE?',
- '• For each point, measure its distance to every other point\n• Give each point a Gaussian bell curve and plot every other point’s distance on it\n• Adjust the bell’s width until the point has the right number of effective neighbours: crowded areas get a narrow bell, sparse areas a wide one\n• Turn each point on the curve into a percentage that adds up to 100%. This is the conditional probability of picking that point, with closer points more likely\n• Give every data point a random (x, y)\n• Measure the distances between the randomly placed points and turn them into similarity percentages that add to 100%, but using a t-distribution\n• Use KL divergence to compare each pair’s two percentages and pull or push the points towards the original similarity scores\n• Move each point by a step. Early exaggeration makes the pulls 12× stronger at the start'],
+['What are the steps of t-SNE (part 1 of 2)?',
+ '• For each point, measure its distance to every other point\n• Give each point a Gaussian bell curve and plot every other point’s distance on it\n• Adjust the bell’s width until the point has the right number of effective neighbours: crowded areas get a narrow bell, sparse areas a wide one\n• Turn each point on the curve into a percentage that adds up to 100%. This is the conditional probability of picking that point, with closer points more likely'],
+['What are the steps of t-SNE (part 2 of 2)?',
+ '• Give every data point a random (x, y)\n• Measure the distances between the randomly placed points and turn them into similarity percentages that add to 100%, but using a t-distribution\n• Use KL divergence to compare each pair’s two percentages and pull or push the points towards the original similarity scores\n• Move each point by a step. Early exaggeration makes the pulls 12× stronger at the start'],
 ['What are the pros of t-SNE?',
  'Excellent at visualising high-dimensional data in 2D or 3D. Captures non-linear patterns. Well-separated clusters.'],
 ['What are the cons / limitations of t-SNE?',
- 'Slow on large datasets. Not a fixed result (changes each run). Clusters can be grouped together or artificially separated. Can make noise look like clusters. Requires feature scaling.'],
+ 'Slow on large datasets. Not a fixed result (changes each run). Clusters can be grouped together or artificially separated. Can make noise look like clusters. Requires feature scaling.']
 ]},
 
 { id: 'clfmetrics', name: 'Classification Metrics', cards: [
@@ -479,7 +493,7 @@ window.DECKS = [
 ['When should you use AUC?',
  'To find the optimal threshold of a binary classification model. As a quick signal to see if the model is good at classifying.'],
 ['What are the limitations of AUC?',
- 'Misleading on imbalanced data. Treats false alarms and misses as equally bad. Requires probabilities.'],
+ 'Misleading on imbalanced data. Treats false alarms and misses as equally bad. Requires probabilities.']
 ]},
 
 { id: 'regmetrics', name: 'Regression Metrics', cards: [
@@ -503,8 +517,10 @@ window.DECKS = [
  'When you want to punish big errors but want the result in the correct units.'],
 ['When should you not use RMSE?',
  'When you have outliers and don’t want to punish big errors.'],
-['How do you calculate Root Mean Squared Logarithmic Error (RMSLE)?',
- '• Add 1 to every actual and predicted value (so zeros don’t break the log)\n• Take the log of each\n• Find the error: log(predicted) − log(actual)\n• Square each error\n• Average them (sum, then divide by the number of predictions)\n• Take the square root of that final number'],
+['How do you calculate Root Mean Squared Logarithmic Error (RMSLE) (part 1 of 2)?',
+ '• Add 1 to every actual and predicted value (so zeros don’t break the log)\n• Take the log of each\n• Find the error: log(predicted) − log(actual)'],
+['How do you calculate Root Mean Squared Logarithmic Error (RMSLE) (part 2 of 2)?',
+ '• Square each error\n• Average them (sum, then divide by the number of predictions)\n• Take the square root of that final number'],
 ['When should you use RMSLE?',
  'When you care about the magnitude / % of the error rather than the units. Useful when your range of numbers is large, for example prices, sales, views.'],
 ['When should you not use RMSLE?',
@@ -517,12 +533,14 @@ window.DECKS = [
  'R² = 1 − (model error / lazy error).'],
 ['What is R-squared (R²)?',
  'The proportion of the variance in the dependent variable that is predictable from your features.'],
-['What are the steps to calculate R²?',
- '• Add up all the real values of the target and divide by how many there are (the average)\n• Measure each gap between the real values and the average\n• Square each gap\n• Add them up = lazy error\n• Measure each gap between the predicted and real values\n• Square each gap\n• Add them up = model error\n• Divide the model error by the lazy error\n• R² = 1 − that number'],
+['What are the steps to calculate R² (part 1 of 2)?',
+ '• Add up all the real values of the target and divide by how many there are (the average)\n• Measure each gap between the real values and the average\n• Square each gap\n• Add them up = lazy error\n• Measure each gap between the predicted and real values'],
+['What are the steps to calculate R² (part 2 of 2)?',
+ '• Square each gap\n• Add them up = model error\n• Divide the model error by the lazy error\n• R² = 1 − that number'],
 ['When should you use R²?',
  'Comparing across different datasets or units.'],
 ['When should you not use R²?',
- 'When you need to know how big the errors are and where they occur. Don’t use it when your data has strong trends over time. Don’t use it when your dataset has outliers.'],
+ 'When you need to know how big the errors are and where they occur. Don’t use it when your data has strong trends over time. Don’t use it when your dataset has outliers.']
 ]},
 
 { id: 'stats', name: 'Statistics', cards: [
@@ -591,7 +609,7 @@ window.DECKS = [
 ['What is autocorrelation of errors?',
  'Errors are connected: when an error happens, it is likely to be followed by another error.'],
 ['What is independence (no autocorrelation)?',
- 'Each observation doesn’t affect the next. If this is broken, the errors look smaller than they really are, which makes p-values misleading.'],
+ 'Each observation doesn’t affect the next. If this is broken, the errors look smaller than they really are, which makes p-values misleading.']
 ]},
 
 { id: 'valid', name: 'Validation & Tuning', cards: [
@@ -607,10 +625,12 @@ window.DECKS = [
  'Always train on the past and test on the next chunk of time. Then adjust the model, test on the next chunk, and repeat.'],
 ['What is GridSearchCV?',
  'Trains the model using all possible combinations of the specified hyperparameters.'],
-['How does Bayesian optimisation work?',
- '• Try a few random settings\n• Map every setting’s guessed score and how confident you are, based on the real results so far\n• Pick the next setting by weighing both: a high guess (exploit) or very unknown (explore). Test it for real\n• Update the map with the new result and repeat. Keep the best setting at the end'],
+['How does Bayesian optimisation work (part 1 of 2)?',
+ '• Try a few random settings\n• Map every setting’s guessed score and how confident you are, based on the real results so far'],
+['How does Bayesian optimisation work (part 2 of 2)?',
+ '• Pick the next setting by weighing both: a high guess (exploit) or very unknown (explore). Test it for real\n• Update the map with the new result and repeat. Keep the best setting at the end'],
 ['What are the limitations of Bayesian optimisation?',
- 'Finds a local optimum. Doesn’t often find the exact optimum. Doesn’t run in parallel. If scores are noisy (similar params give very different scores), it gets misled.'],
+ 'Finds a local optimum. Doesn’t often find the exact optimum. Doesn’t run in parallel. If scores are noisy (similar params give very different scores), it gets misled.']
 ]},
 
 { id: 'ens', name: 'Ensembles', cards: [
@@ -620,8 +640,10 @@ window.DECKS = [
  'You can test each model on the rows it never saw in training (out-of-bag rows).'],
 ['How does boosting work?',
  '• Train a base model\n• Gather the residuals\n• Train a second model, not on the target, but on the residuals\n• Add the model to the team\n• Repeat'],
-['How does stacking work?',
- '• Pick a few different base models, like RF, XGBoost, linear regression and KNN\n• Get each model’s prediction on the training data\n• The predictions from each model become features\n• Train a meta model on those predictions, so it learns when some models are good and some are bad\n• To predict something new, run all the base models, then feed their answers to the meta model'],
+['How does stacking work (part 1 of 2)?',
+ '• Pick a few different base models, like RF, XGBoost, linear regression and KNN\n• Get each model’s prediction on the training data\n• The predictions from each model become features'],
+['How does stacking work (part 2 of 2)?',
+ '• Train a meta model on those predictions, so it learns when some models are good and some are bad\n• To predict something new, run all the base models, then feed their answers to the meta model']
 ]},
 
 { id: 'rf', name: 'Random Forest', cards: [
@@ -644,7 +666,7 @@ window.DECKS = [
 ['What are the pros of random forest?',
  'Little tuning. Handles non-linear data. No scaling needed. Gives you feature importance. Less overfitting than one tree.'],
 ['What are the cons of random forest?',
- 'Slow predictions. Harder to explain than one tree.'],
+ 'Slow predictions. Harder to explain than one tree.']
 ]},
 
 { id: 'xgb', name: 'XGBoost', cards: [
@@ -656,10 +678,12 @@ window.DECKS = [
  'Like lambda, it shrinks the corrections, but it also shrinks some corrections down to 0 if they barely use any rows (their total residual is smaller than alpha).'],
 ['What is the learning rate in XGBoost?',
  'How much of each tree’s correction actually gets added. The lower it is, the more careful, but it needs more trees.'],
-['How does XGBoost work?',
- '• Start with a base guess\n• Calculate the errors\n• Build a simple tree to predict the residuals. If the information gain is smaller than gamma, don’t split. Continue until max depth is reached\n• Leaf corrections: each leaf’s correction is shrunk by lambda. Leaves with only a small number of rows get shrunk the most\n• Multiply each correction by the learning rate\n• Repeat until done'],
+['How does XGBoost work (part 1 of 2)?',
+ '• Start with a base guess\n• Calculate the errors\n• Build a simple tree to predict the residuals. If the information gain is smaller than gamma, don’t split. Continue until max depth is reached'],
+['How does XGBoost work (part 2 of 2)?',
+ '• Leaf corrections: each leaf’s correction is shrunk by lambda. Leaves with only a small number of rows get shrunk the most\n• Multiply each correction by the learning rate\n• Repeat until done'],
 ['What does stochastic mean?',
- 'Random.'],
+ 'Random.']
 ]},
 
 { id: 'scale', name: 'Feature Scaling', cards: [
@@ -680,7 +704,7 @@ window.DECKS = [
 ['When should you use vector normalisation?',
  'When the ratio / mix / direction matters, not the size. Direction > magnitude.'],
 ['What are the steps of vector normalisation?',
- '• For each row, square every value\n• Sum them\n• Take the square root (the row’s length)\n• Divide every value in the row by that length\n• Repeat for each row'],
+ '• For each row, square every value\n• Sum them\n• Take the square root (the row’s length)\n• Divide every value in the row by that length\n• Repeat for each row']
 ]},
 
 { id: 'prep', name: 'Data Prep', cards: [
@@ -701,7 +725,7 @@ window.DECKS = [
 ['What is random undersampling?',
  'Remove common class rows.'],
 ['What is a stratified split?',
- 'Keep the same class mix in every train/test split and fold.'],
-]},
+ 'Keep the same class mix in every train/test split and fold.']
+]}
 
 ];
