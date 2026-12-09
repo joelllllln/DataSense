@@ -148,19 +148,8 @@
         box.appendChild(kw);
         box.appendChild(h('<div class="note">Key terms: ' + hit.length + ' of ' + terms.length + ' in your answer.</div>'));
       }
-      var mk = h('<div class="btns" style="margin-top:10px"><button class="btn sm">Mark my answer with Claude</button></div>');
-      box.appendChild(mk); box.appendChild(h('<div class="markout" hidden></div>'));
-      var mkBtn = mk.querySelector('.btn');
-      mkBtn.onclick = function () {
-        var outEl = box.querySelector('.markout');
-        if (!apiKey()) { outEl.hidden = false; keyPanel(outEl, function () { outEl.hidden = true; mkBtn.click(); }); return; }
-        mkBtn.disabled = true; outEl.hidden = false; outEl.innerHTML = '<span class="note">Marking…</span>';
-        markWithClaude(f.prompt, f.answer, text, function (res) {
-          mkBtn.disabled = false;
-          if (res.error) { outEl.innerHTML = res.error === 'nokey' ? '' : '<span class="note" style="color:var(--red)">' + esc(res.error) + '</span>'; if (res.error === 'nokey') keyPanel(outEl, function () { mkBtn.click(); }); return; }
-          outEl.innerHTML = '<div class="score ' + (res.score >= 4 ? 'hi' : res.score <= 2 ? 'lo' : '') + '"><div><b>' + res.score + '</b><small>out of 5</small></div><p>' + esc(res.feedback) + '</p></div>';
-        });
-      };
+      var scored = null;
+      box.appendChild(markPanel(f.prompt, f.answer, text, function (sc) { scored = sc; if (sc >= 4) b2.focus(); else b1.focus(); }));
       app.appendChild(box);
       app.appendChild(askBox('Model: ' + f.model.name + '. Question: ' + f.prompt + '. Model answer: ' + f.answer));
       var btns = h('<div class="btns"></div>');
@@ -233,9 +222,35 @@
     ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box.querySelector('.btn.p').click(); } });
     return box;
   }
-  // Marks a written answer against the model answer (score /5 + one line of feedback).
+
+  // Shows a /5 score + feedback for a written answer. Auto-marks when a key is saved; otherwise offers to connect.
+  function markPanel(prompt, reference, text, onScore) {
+    var wrap = h('<div class="markwrap"></div>');
+    var outEl = h('<div class="markout"></div>'); wrap.appendChild(outEl);
+    function run() {
+      outEl.innerHTML = '<span class="note">Claude is marking…</span>';
+      markWithClaude(prompt, reference, text, function (res) {
+        if (res.error) {
+          if (res.error === 'nokey') { connect(); return; }
+          outEl.innerHTML = '<span class="note" style="color:var(--red)">' + esc(res.error) + '</span> <button class="btn sm">Try again</button>';
+          outEl.querySelector('.btn').onclick = run; return;
+        }
+        outEl.innerHTML = '<div class="score ' + (res.score >= 4 ? 'hi' : res.score <= 2 ? 'lo' : '') + '"><div><b>' + res.score + '</b><small>out of 5</small></div><p></p></div>';
+        outEl.querySelector('p').textContent = res.feedback;
+        if (onScore) onScore(res.score);
+      });
+    }
+    function connect() {
+      outEl.innerHTML = '<div class="btns"><button class="btn sm">Connect Claude to mark this /5</button></div>';
+      outEl.querySelector('.btn').onclick = function () { keyPanel(outEl, run); };
+    }
+    if (!text.trim()) outEl.innerHTML = '<span class="note">Nothing written, so no mark. Compare with the answer above.</span>';
+    else if (apiKey()) run(); else connect();
+    return wrap;
+  }
+  // Marks a written answer against the model answer (score /5 + feedback).
   function markWithClaude(prompt, reference, answer, cb) {
-    var sys = 'You mark a learner\'s short written answer for a machine-learning revision test. Grade 0-5 on whether the core facts in the reference are present. 5 = all key facts, 4 = key facts with a small gap, 3 = half, 0-2 = blank, off-topic or wrong. Wording need not match. Feedback: at most 2 short sentences, name the missing fact if any.';
+    var sys = 'You mark a learner\'s short written answer for a machine-learning revision test. Grade 0-5 on whether the core facts in the reference are present. 5 = all key facts, 4 = key facts with a small gap, 3 = half, 0-2 = blank, off-topic or wrong. Wording need not match. Feedback: 1-3 short plain-English sentences. First say what was right. Then name exactly what was missing or wrong, if anything. No preamble.';
     var user = 'QUESTION:\n' + prompt + '\n\nREFERENCE ANSWER:\n' + reference + '\n\nLEARNER WROTE:\n' + (answer.trim() || '(blank)');
     callClaude(sys, user, { type: 'object', properties: { score: { type: 'integer' }, feedback: { type: 'string' } }, required: ['score', 'feedback'], additionalProperties: false }, function (res) {
       if (res.error) { cb(res); return; }
@@ -260,6 +275,10 @@
     function paintMode() { modeP.querySelectorAll('#mode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); }); modeP.querySelector('#mh').textContent = S.mode === 'read' ? 'Read the cards, say recall cards back.' : 'One small fact, then you write it back.'; }
     modeP.querySelectorAll('#mode button').forEach(function (b) { b.onclick = function () { S.mode = b.getAttribute('data-v'); saveS(); home(); }; });
     paintMode(); app.appendChild(modeP);
+    var cp = h('<div class="panel claude"><div class="row"><div><div class="lab">Claude marking</div><div class="help"></div></div><button class="btn sm"></button></div><div class="kp" hidden></div></div>');
+    function paintKey() { var on = !!apiKey(); cp.querySelector('.help').textContent = on ? 'Connected. Written answers are marked out of 5 with feedback.' : 'Not connected. Add your API key to get marks out of 5.'; cp.querySelector('.btn').textContent = on ? 'Change key' : 'Connect'; }
+    cp.querySelector('.btn').onclick = function () { var kp = cp.querySelector('.kp'); kp.hidden = false; keyPanel(kp, function () { kp.hidden = true; paintKey(); }); };
+    paintKey(); app.appendChild(cp);
     app.appendChild(askBox('The learner is on the home screen of an ML revision app covering: ' + MODELS.map(function (m) { return m.name; }).join(', ') + '.'));
     var weakN = allRecall().filter(weak).length, weakF = allFacts().filter(factWeak).length;
     var r2 = h('<div class="row2"><button class="btn p">' + (S.mode === 'write' ? 'Write drill (20 facts)' : 'Test me (20 recall)') + '</button><button class="btn"' + ((S.mode === 'write' ? weakF : weakN) ? '' : ' disabled') + '>Weak ones (' + (S.mode === 'write' ? weakF : weakN) + ')</button></div>');
@@ -353,12 +372,17 @@
     if (c.type === 'recall') {
       box.appendChild(h('<div class="tag r">Say it back · ' + esc(c.model.name) + '</div>'));
       box.appendChild(h('<h3>' + esc(c.q) + '</h3>'));
-      box.appendChild(h('<div class="tapnote">Say or write your answer, then reveal.</div>'));
+      var ta = h('<textarea class="ans" rows="3" placeholder="Write your answer here… (or just say it)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>');
+      box.appendChild(ta);
+      box.appendChild(h('<div class="tapnote">Write it, then reveal. Claude marks it out of 5.</div>'));
       if (prevBtn) btns.appendChild(prevBtn);
       var rev = h('<button class="btn p">Reveal answer</button>');
       rev.onclick = function () {
         box.querySelector('.tapnote').remove();
+        var text = ta.value; ta.remove();
+        if (text.trim()) { var mine = h('<div class="mine"><b>You wrote</b><p></p></div>'); mine.querySelector('p').textContent = text.trim(); box.appendChild(mine); }
         var a = h('<div class="answer"></div>'); a.textContent = c.a; box.appendChild(a);
+        if (text.trim()) box.appendChild(markPanel(c.q, c.a, text, function (sc) { var g = btns.querySelector('.good'), bd = btns.querySelector('.bad'); if (sc >= 4 && g) g.focus(); else if (bd) bd.focus(); }));
         if (c.keywords && c.keywords.length) { var kw = h('<div class="kw"></div>'); c.keywords.forEach(function (k) { kw.appendChild(h('<span>' + esc(k) + '</span>')); }); box.appendChild(kw); box.appendChild(h('<div class="note">Did you say every highlighted phrase?</div>')); }
         btns.innerHTML = ''; if (prevBtn) btns.appendChild(prevBtn);
         var b1 = h('<button class="btn bad">Again</button>'), b2 = h('<button class="btn good">Got it</button>');
@@ -366,6 +390,7 @@
         b2.onclick = function () { markAns(c, true); onAnswer(true); onNext(); };
         btns.appendChild(b1); btns.appendChild(b2);
       };
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); rev.click(); } });
       btns.appendChild(rev);
       return;
     }
