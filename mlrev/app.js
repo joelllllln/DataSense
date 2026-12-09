@@ -51,6 +51,124 @@
     return null;
   }
 
+  /* ---------- learn & write: tiny fact, then write it back ---------- */
+  var S = ls('mlr_settings', {}); if (S.mode !== 'write') S.mode = 'read';
+  function saveS() { lsSet('mlr_settings', S); }
+  var STOP = {};
+  'the a an and or of to in on for with is are be was it its this that as by from at into than then when which what how why not no can has have each per if so do does use used using more less very also only both any all some such one two three'.split(' ').forEach(function (w) { STOP[w] = 1; });
+  function keyTerms(answer) {
+    var seen = {}, out = [];
+    String(answer).replace(/`/g, ' ').split(/[^A-Za-z0-9_+\-²']+/).forEach(function (w) {
+      var k = w.toLowerCase().replace(/^['-]+|['-]+$/g, '');
+      if (k.length < 4 || STOP[k] || /^\d+$/.test(k) || seen[k]) return;
+      seen[k] = 1; out.push(k);
+    });
+    return out.slice(0, 12);
+  }
+  // Break a stage into small (fact, prompt, answer) items.
+  function factsOf(m, s) {
+    var out = [];
+    cards(m, s.id).forEach(function (c, ci) {
+      var base = c.id + '/f';
+      if (c.type === 'recall') { out.push({ id: base, model: m, title: c.q, fact: c.a, prompt: c.q, answer: c.a, keywords: c.keywords }); return; }
+      if (c.type !== 'info') return;
+      if (c.table) {
+        c.table.slice(1).forEach(function (r, ri) {
+          var head = c.table[0];
+          var fact = r.map(function (v, k) { return k === 0 ? String(v) : (head[k] ? head[k] + ': ' : '') + v; }).join('\n');
+          out.push({ id: base + 't' + ri, model: m, title: c.title, fact: fact, prompt: 'What is ' + r[0] + '? ' + head.slice(1).map(function (x) { return x.toLowerCase(); }).join(', ') + '.', answer: r.slice(1).join('; ') });
+        });
+      }
+      var lines = String(c.body).split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+      var pairs = lines.filter(function (l) { return /^[^:=]{2,60}[:=]\s+\S/.test(l) && !/^\d+[.)]/.test(l); });
+      if (lines.length >= 2 && pairs.length >= Math.max(2, Math.ceil(lines.length * 0.6))) {
+        pairs.forEach(function (l, li) {
+          var mm = l.match(/^([^:=]{2,60})[:=]\s+(.+)$/);
+          out.push({ id: base + 'l' + li, model: m, title: c.title, fact: mm[1].trim() + ' is ' + mm[2].trim(), prompt: 'What is ' + mm[1].trim() + '?', answer: mm[2].trim() });
+        });
+      } else if (!c.table || c.body.length > 60) {
+        out.push({ id: base + 'b', model: m, title: c.title, fact: c.body, prompt: (/\?$/.test(c.title) ? c.title : 'Explain: ' + c.title), answer: c.body });
+      }
+      if (c.code) out.push({ id: base + 'c', model: m, title: c.title, fact: c.code, factCode: true, prompt: 'Write it out: ' + c.title, answer: c.code, code: true });
+    });
+    return out;
+  }
+  var FP = ls('mlr_facts', {});      // factId -> {ok, bad, last}
+  function saveFP() { lsSet('mlr_facts', FP); }
+  function factWeak(f) { return FP[f.id] && FP[f.id].last === 'bad'; }
+  function allFacts(filterModel) { var o = []; MODELS.forEach(function (m) { if (filterModel && m !== filterModel) return; STAGES.forEach(function (s) { o = o.concat(factsOf(m, s)); }); }); return o; }
+
+  function drill(list, name, after) {
+    if (!list.length) return home();
+    var queue = list.slice(), i = 0, got = 0, miss = 0, total = queue.length;
+    function bar(sub) {
+      var b = h('<div class="bar"><button class="back">‹ Stop</button><div class="title"><b>' + esc(name) + '</b><span class="sub">' + sub + '</span></div></div>');
+      b.querySelector('.back').onclick = function () { after ? after() : home(); };
+      return b;
+    }
+    function factScreen() {
+      if (i >= queue.length) { finish(); return; }
+      var f = queue[i]; clear();
+      app.appendChild(bar('fact ' + (Math.min(i, total) + 1) + ' of ' + total + (queue.length > total ? ' · ' + (queue.length - total) + ' to redo' : '')));
+      app.appendChild(h('<div class="prog"><i style="width:' + Math.round(100 * Math.min(i, total) / total) + '%"></i></div>'));
+      var box = h('<div class="card"><div class="tag">Read this · ' + esc(f.model.name) + '</div><h3>' + esc(f.title) + '</h3></div>');
+      if (f.factCode) { var pre = h('<pre class="code"></pre>'); pre.textContent = f.fact; box.appendChild(pre); }
+      else { var bd = h('<div class="body"></div>'); bd.innerHTML = md(f.fact); box.appendChild(bd); }
+      box.appendChild(h('<div class="tapnote">Read it twice. Then you write it back.</div>'));
+      app.appendChild(box);
+      var btns = h('<div class="btns"></div>');
+      var nx = h('<button class="btn p">Test me ›</button>'); nx.onclick = writeScreen; btns.appendChild(nx);
+      app.appendChild(btns);
+    }
+    function writeScreen() {
+      var f = queue[i]; clear();
+      app.appendChild(bar('write it back'));
+      app.appendChild(h('<div class="prog"><i style="width:' + Math.round(100 * Math.min(i, total) / total) + '%"></i></div>'));
+      var box = h('<div class="card"><div class="tag r">Write it down · ' + esc(f.model.name) + '</div><h3>' + esc(f.prompt) + '</h3></div>');
+      var ta = h('<textarea class="ans" rows="4" placeholder="Type your answer…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>');
+      box.appendChild(ta); app.appendChild(box);
+      var btns = h('<div class="btns"></div>');
+      var chk = h('<button class="btn p">Check</button>'); chk.onclick = function () { checkScreen(ta.value); }; btns.appendChild(chk);
+      app.appendChild(btns);
+      setTimeout(function () { ta.focus(); }, 50);
+    }
+    function checkScreen(text) {
+      var f = queue[i]; clear();
+      app.appendChild(bar('check'));
+      var terms = f.keywords && f.keywords.length ? f.keywords.map(function (k) { return String(k).toLowerCase(); }) : keyTerms(f.answer);
+      var low = ' ' + text.toLowerCase().replace(/\s+/g, ' ') + ' ';
+      var hit = terms.filter(function (t) { return low.indexOf(t) >= 0; }), missd = terms.filter(function (t) { return low.indexOf(t) < 0; });
+      var box = h('<div class="card"><div class="tag r">' + esc(f.model.name) + '</div><h3>' + esc(f.prompt) + '</h3></div>');
+      var mine = h('<div class="mine"><b>You wrote</b><p></p></div>'); mine.querySelector('p').textContent = text.trim() || '(nothing)'; box.appendChild(mine);
+      var ans = h('<div class="answer"></div>'); if (f.code) { var pre = h('<pre class="code" style="margin:0"></pre>'); pre.textContent = f.answer; ans.appendChild(pre); } else ans.textContent = f.answer; box.appendChild(ans);
+      if (terms.length) {
+        var kw = h('<div class="kw"></div>');
+        hit.forEach(function (t) { kw.appendChild(h('<span class="hit">✓ ' + esc(t) + '</span>')); });
+        missd.forEach(function (t) { kw.appendChild(h('<span class="miss">✗ ' + esc(t) + '</span>')); });
+        box.appendChild(kw);
+        box.appendChild(h('<div class="note">Key terms: ' + hit.length + ' of ' + terms.length + ' in your answer.</div>'));
+      }
+      app.appendChild(box);
+      var btns = h('<div class="btns"></div>');
+      var b1 = h('<button class="btn bad">Again</button>'), b2 = h('<button class="btn good">Got it</button>');
+      function mark(ok) { FP[f.id] = FP[f.id] || { ok: 0, bad: 0 }; FP[f.id][ok ? 'ok' : 'bad']++; FP[f.id].last = ok ? 'ok' : 'bad'; saveFP(); if (ok) got++; else { miss++; queue.push(f); } i++; factScreen(); }
+      b1.onclick = function () { mark(false); }; b2.onclick = function () { mark(true); };
+      btns.appendChild(b1); btns.appendChild(b2); app.appendChild(btns);
+      if (terms.length && hit.length / terms.length >= 0.6) b2.focus(); else b1.focus();
+    }
+    function finish() {
+      clear();
+      app.appendChild(h('<div class="bar"><button class="back">‹ Back</button></div>')); app.querySelector('.back').onclick = function () { after ? after() : home(); };
+      app.appendChild(h('<div class="done"><div class="big">' + (miss === 0 ? '🎉' : '✍️') + '</div><h2>' + esc(name) + '</h2><p>Written back: ' + total + ' facts.</p><div class="stats"><div class="stat"><b>' + got + '</b><span>got it</span></div><div class="stat"><b>' + miss + '</b><span>again</span></div></div></div>'));
+      var b = h('<div class="btns" style="flex-direction:column"></div>');
+      var w = allFacts().filter(factWeak);
+      if (w.length) { var r = h('<button class="btn p">Redo the ' + w.length + ' I got wrong</button>'); r.onclick = function () { drill(shuffle(w), 'Weak facts'); }; b.appendChild(r); }
+      var hm = h('<button class="btn ghost">' + (after ? 'Back' : 'Home') + '</button>'); hm.onclick = function () { after ? after() : home(); }; b.appendChild(hm);
+      app.appendChild(b);
+    }
+    factScreen();
+  }
+
   /* ---------- views ---------- */
   function clear() { app.innerHTML = ''; window.scrollTo(0, 0); }
 
@@ -64,10 +182,14 @@
       c.onclick = function () { stage(np.m, np.s, np.i); };
       app.appendChild(c);
     } else if (total) app.appendChild(h('<div class="panel"><h2>All read</h2><p class="note">Every card is read. Now drill: Test me, and redo the weak ones.</p></div>'));
-    var weakN = allRecall().filter(weak).length;
-    var r2 = h('<div class="row2"><button class="btn p">Test me (20 recall)</button><button class="btn"' + (weakN ? '' : ' disabled') + '>Weak ones (' + weakN + ')</button></div>');
-    r2.children[0].onclick = function () { testMe(shuffle(allRecall()).slice(0, 20), 'Test me'); };
-    r2.children[1].onclick = function () { testMe(shuffle(allRecall().filter(weak)), 'Weak ones'); };
+    var modeP = h('<div class="panel"><h2>How to study</h2><div class="row"><div><div class="lab">Mode</div><div class="help" id="mh"></div></div><div class="seg" id="mode"><button data-v="read">Read</button><button data-v="write">Learn &amp; write</button></div></div></div>');
+    function paintMode() { modeP.querySelectorAll('#mode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); }); modeP.querySelector('#mh').textContent = S.mode === 'read' ? 'Read the cards, say recall cards back.' : 'One small fact, then you write it back.'; }
+    modeP.querySelectorAll('#mode button').forEach(function (b) { b.onclick = function () { S.mode = b.getAttribute('data-v'); saveS(); home(); }; });
+    paintMode(); app.appendChild(modeP);
+    var weakN = allRecall().filter(weak).length, weakF = allFacts().filter(factWeak).length;
+    var r2 = h('<div class="row2"><button class="btn p">' + (S.mode === 'write' ? 'Write drill (20 facts)' : 'Test me (20 recall)') + '</button><button class="btn"' + ((S.mode === 'write' ? weakF : weakN) ? '' : ' disabled') + '>Weak ones (' + (S.mode === 'write' ? weakF : weakN) + ')</button></div>');
+    r2.children[0].onclick = function () { S.mode === 'write' ? drill(shuffle(allFacts()).slice(0, 20), 'Write drill') : testMe(shuffle(allRecall()).slice(0, 20), 'Test me'); };
+    r2.children[1].onclick = function () { S.mode === 'write' ? drill(shuffle(allFacts().filter(factWeak)), 'Weak facts') : testMe(shuffle(allRecall().filter(weak)), 'Weak ones'); };
     app.appendChild(r2);
 
     var list = h('<div class="panel"></div>');
@@ -96,13 +218,14 @@
     STAGES.forEach(function (s) {
       var cs = cards(m, s.id), n = cs.filter(seen).length;
       var row = h('<button class="model"><div class="n"><b>Stage ' + s.n + ' · ' + esc(s.name) + '</b><span style="white-space:normal">' + esc(s.long) + ' · ' + n + ' / ' + cs.length + '</span></div><div class="stg"><i class="' + stageState(m, s.id) + '"></i></div><span class="chev">›</span></button>');
-      row.onclick = function () { var first = cs.findIndex(function (c) { return !seen(c); }); stage(m, s, first < 0 ? 0 : first); };
+      row.onclick = function () { if (S.mode === 'write') { drill(factsOf(m, s), m.name + ' · stage ' + s.n, function () { model(m); }); return; } var first = cs.findIndex(function (c) { return !seen(c); }); stage(m, s, first < 0 ? 0 : first); };
       p.appendChild(row);
     });
     app.appendChild(p);
-    var b = h('<div class="row2"><button class="btn">Cheat sheet</button><button class="btn">Test me on this</button></div>');
+    app.appendChild(h('<p class="note" style="margin:-6px 0 12px">Mode: <b>' + (S.mode === 'write' ? 'Learn &amp; write' : 'Read') + '</b> (change it on the home screen). ' + (S.mode === 'write' ? 'Tap a stage: one fact at a time, then you write it back.' : 'Tap a stage to read it card by card.') + '</p>'));
+    var b = h('<div class="row2"><button class="btn">Cheat sheet</button><button class="btn">' + (S.mode === 'write' ? 'Write drill: all facts' : 'Test me on this') + '</button></div>');
     b.children[0].onclick = function () { sheet(m); };
-    b.children[1].onclick = function () { testMe(shuffle(allRecall(m)), m.name + ' recall'); };
+    b.children[1].onclick = function () { S.mode === 'write' ? drill(shuffle(allFacts(m)), m.name + ' · write drill', function () { model(m); }) : testMe(shuffle(allRecall(m)), m.name + ' recall'); };
     app.appendChild(b);
   }
 
