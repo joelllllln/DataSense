@@ -148,7 +148,21 @@
         box.appendChild(kw);
         box.appendChild(h('<div class="note">Key terms: ' + hit.length + ' of ' + terms.length + ' in your answer.</div>'));
       }
+      var mk = h('<div class="btns" style="margin-top:10px"><button class="btn sm">Mark my answer with Claude</button></div>');
+      box.appendChild(mk); box.appendChild(h('<div class="markout" hidden></div>'));
+      var mkBtn = mk.querySelector('.btn');
+      mkBtn.onclick = function () {
+        var outEl = box.querySelector('.markout');
+        if (!apiKey()) { outEl.hidden = false; keyPanel(outEl, function () { outEl.hidden = true; mkBtn.click(); }); return; }
+        mkBtn.disabled = true; outEl.hidden = false; outEl.innerHTML = '<span class="note">Marking…</span>';
+        markWithClaude(f.prompt, f.answer, text, function (res) {
+          mkBtn.disabled = false;
+          if (res.error) { outEl.innerHTML = res.error === 'nokey' ? '' : '<span class="note" style="color:var(--red)">' + esc(res.error) + '</span>'; if (res.error === 'nokey') keyPanel(outEl, function () { mkBtn.click(); }); return; }
+          outEl.innerHTML = '<div class="score ' + (res.score >= 4 ? 'hi' : res.score <= 2 ? 'lo' : '') + '"><div><b>' + res.score + '</b><small>out of 5</small></div><p>' + esc(res.feedback) + '</p></div>';
+        });
+      };
       app.appendChild(box);
+      app.appendChild(askBox('Model: ' + f.model.name + '. Question: ' + f.prompt + '. Model answer: ' + f.answer));
       var btns = h('<div class="btns"></div>');
       var b1 = h('<button class="btn bad">Again</button>'), b2 = h('<button class="btn good">Got it</button>');
       function mark(ok) { FP[f.id] = FP[f.id] || { ok: 0, bad: 0 }; FP[f.id][ok ? 'ok' : 'bad']++; FP[f.id].last = ok ? 'ok' : 'bad'; saveFP(); if (ok) got++; else { miss++; queue.push(f); } i++; factScreen(); }
@@ -169,6 +183,66 @@
     factScreen();
   }
 
+  /* ---------- Claude tutor: same key DataSense stores (localStorage ds_api_key, same origin) ---------- */
+  function apiKey() { try { return localStorage.getItem('ds_api_key') || ''; } catch (e) { return ''; } }
+  function setApiKey(v) { try { if (v) localStorage.setItem('ds_api_key', v); else localStorage.removeItem('ds_api_key'); } catch (e) {} }
+  function callClaude(system, user, schema, cb) {
+    var key = apiKey(); if (!key) { cb({ error: 'nokey' }); return; }
+    var body = { model: 'claude-haiku-4-5', max_tokens: 600, system: system, messages: [{ role: 'user', content: user }] };
+    if (schema) body.output_config = { format: { type: 'json_schema', schema: schema } };
+    fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function (res) {
+        var j = res.j || {};
+        if (!res.ok) { cb({ error: (j.error && j.error.message) || ('Request failed (HTTP ' + res.status + ')') }); return; }
+        if (j.stop_reason === 'refusal') { cb({ error: 'Claude declined that one.' }); return; }
+        var txt = ''; (j.content || []).forEach(function (b) { if (b.type === 'text') txt += b.text; });
+        if (schema) { try { cb({ json: JSON.parse(txt) }); } catch (e) { cb({ error: 'Could not read the reply.' }); } }
+        else cb({ text: txt.trim() });
+      })
+      .catch(function () { cb({ error: 'You seem to be offline. Claude needs internet.' }); });
+  }
+  var TUTOR_SYS = 'You are a patient machine-learning tutor helping an apprenticeship candidate revise for a technical test. Answer in plain English, short sentences, at most 120 words. Give the exact term or formula when there is one. If the question is vague, answer the most likely meaning. No preamble.';
+  function keyPanel(el, done) {
+    el.innerHTML = '';
+    el.appendChild(h('<div class="keybox"><b>Connect Claude</b><p class="note">Paste your Anthropic API key (console.anthropic.com). It is saved only in this browser and shared with DataSense on this site. Questions go straight to Anthropic.</p>' +
+      '<input type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="btns" style="margin-top:8px"><button class="btn p sm">Save key</button></div></div>'));
+    el.querySelector('.btn').onclick = function () { var v = el.querySelector('input').value.trim(); if (!v) return; setApiKey(v); done(); };
+  }
+  // A text box that asks Claude, with the current card as context.
+  function askBox(context) {
+    var box = h('<div class="panel ask"><h2>Ask Claude</h2><textarea class="ans q" rows="2" placeholder="Ask anything about this… e.g. explain it simpler, give an example, why does it matter?"></textarea>' +
+      '<div class="btns" style="margin-top:8px"><button class="btn p sm">Ask</button><button class="btn sm simpler">Explain simpler</button><button class="btn sm example">Give an example</button></div><div class="out" hidden></div></div>');
+    var ta = box.querySelector('textarea'), out = box.querySelector('.out');
+    function ask(q) {
+      if (!apiKey()) { out.hidden = false; keyPanel(out, function () { out.hidden = true; ask(q); }); return; }
+      out.hidden = false; out.innerHTML = '<span class="note">Thinking…</span>';
+      box.querySelectorAll('.btn').forEach(function (b) { b.disabled = true; });
+      callClaude(TUTOR_SYS, 'CONTEXT (what the learner is looking at):\n' + context + '\n\nQUESTION:\n' + q, null, function (res) {
+        box.querySelectorAll('.btn').forEach(function (b) { b.disabled = false; });
+        if (res.error) { out.innerHTML = ''; if (res.error === 'nokey') keyPanel(out, function () { ask(q); }); else out.innerHTML = '<span class="note" style="color:var(--red)">' + esc(res.error) + '</span>'; return; }
+        out.innerHTML = '<div class="reply"></div>'; out.querySelector('.reply').innerHTML = md(res.text);
+      });
+    }
+    box.querySelector('.btn.p').onclick = function () { var q = ta.value.trim(); if (q) ask(q); else ta.focus(); };
+    box.querySelector('.simpler').onclick = function () { ask('Explain this more simply, with everyday words.'); };
+    box.querySelector('.example').onclick = function () { ask('Give one small concrete example of this, with numbers if possible.'); };
+    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); box.querySelector('.btn.p').click(); } });
+    return box;
+  }
+  // Marks a written answer against the model answer (score /5 + one line of feedback).
+  function markWithClaude(prompt, reference, answer, cb) {
+    var sys = 'You mark a learner\'s short written answer for a machine-learning revision test. Grade 0-5 on whether the core facts in the reference are present. 5 = all key facts, 4 = key facts with a small gap, 3 = half, 0-2 = blank, off-topic or wrong. Wording need not match. Feedback: at most 2 short sentences, name the missing fact if any.';
+    var user = 'QUESTION:\n' + prompt + '\n\nREFERENCE ANSWER:\n' + reference + '\n\nLEARNER WROTE:\n' + (answer.trim() || '(blank)');
+    callClaude(sys, user, { type: 'object', properties: { score: { type: 'integer' }, feedback: { type: 'string' } }, required: ['score', 'feedback'], additionalProperties: false }, function (res) {
+      if (res.error) { cb(res); return; }
+      cb({ score: Math.max(0, Math.min(5, Math.round(+res.json.score))), feedback: String(res.json.feedback || '') });
+    });
+  }
+
   /* ---------- views ---------- */
   function clear() { app.innerHTML = ''; window.scrollTo(0, 0); }
 
@@ -186,6 +260,7 @@
     function paintMode() { modeP.querySelectorAll('#mode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); }); modeP.querySelector('#mh').textContent = S.mode === 'read' ? 'Read the cards, say recall cards back.' : 'One small fact, then you write it back.'; }
     modeP.querySelectorAll('#mode button').forEach(function (b) { b.onclick = function () { S.mode = b.getAttribute('data-v'); saveS(); home(); }; });
     paintMode(); app.appendChild(modeP);
+    app.appendChild(askBox('The learner is on the home screen of an ML revision app covering: ' + MODELS.map(function (m) { return m.name; }).join(', ') + '.'));
     var weakN = allRecall().filter(weak).length, weakF = allFacts().filter(factWeak).length;
     var r2 = h('<div class="row2"><button class="btn p">' + (S.mode === 'write' ? 'Write drill (20 facts)' : 'Test me (20 recall)') + '</button><button class="btn"' + ((S.mode === 'write' ? weakF : weakN) ? '' : ' disabled') + '>Weak ones (' + (S.mode === 'write' ? weakF : weakN) + ')</button></div>');
     r2.children[0].onclick = function () { S.mode === 'write' ? drill(shuffle(allFacts()).slice(0, 20), 'Write drill') : testMe(shuffle(allRecall()).slice(0, 20), 'Test me'); };
@@ -214,6 +289,7 @@
     var bar = h('<div class="bar"><button class="back">‹ Models</button><div class="title"><b>' + esc(m.name) + '</b><span class="sub">' + esc(m.group) + '</span></div></div>');
     bar.querySelector('.back').onclick = home; app.appendChild(bar);
     app.appendChild(h('<div class="panel"><h2>In one breath</h2><p style="font-size:16px">' + esc(m.oneLiner) + '</p></div>'));
+    app.appendChild(askBox('Model: ' + m.name + '. Summary: ' + m.oneLiner));
     var p = h('<div class="panel"><h2>Three stages</h2></div>');
     STAGES.forEach(function (s) {
       var cs = cards(m, s.id), n = cs.filter(seen).length;
@@ -253,6 +329,7 @@
         var nx = h('<button class="btn p">' + (i + 1 < cs.length ? 'Next ›' : 'Finish stage') + '</button>'); nx.onclick = function () { i++; show(); };
         btns.appendChild(prev); btns.appendChild(nx);
       } else renderCheck(c, box, btns, prev, function (ok) { if (ok) got++; else miss++; }, function () { i++; show(); });
+      app.appendChild(askBox('Model: ' + m.name + '. Card: ' + (c.title || c.q) + '. ' + (c.body || c.a || '') + (c.code ? '\nFormula: ' + c.code : '')));
     }
     function finish() {
       clear();
