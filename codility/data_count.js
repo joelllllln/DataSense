@@ -1,7 +1,7 @@
 /* Codility trainer - topic "count" (Counting elements).
    Ladder: in / set / counting list / seen set -> FrogRiverOne, PermCheck,
    MissingInteger, MaxCounters, then counting with dicts and queries.
-   See SPEC.md for the lesson shape. */
+   One new thing per lesson. See SPEC.md for the lesson shape. */
 (function () {
   window.CODILITY = window.CODILITY || [];
   window.CODILITY.push(
@@ -10,8 +10,8 @@
   { topic: 'count',
     id: 'count-01',
     title: 'Is X in the list?',
-    idea: 'Python can ask "is this value somewhere in the list?" with one word: in. The expression X in A is True or False, so you can return it directly.',
-    brief: 'You get a list of numbers A and a number X. Return True if X appears in A, otherwise return False. A can be empty. A has up to 100,000 numbers.',
+    idea: 'The word in asks "is this value in the list?". X in A is True or False.',
+    brief: 'A is a list of numbers (maybe empty) and X is a number. Return True if X is in A, else False. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A, X)',
     starter: 'def solution(A, X):\n    # your code here\n    pass\n',
@@ -30,15 +30,15 @@
     ],
     hint: 'The whole answer is one in test.',
     solution: 'def solution(A, X):\n    return X in A\n',
-    walk: 'X in A walks along A and stops as soon as it finds X. The result is already True or False, so you return it as it is. One thing to remember: in on a list may have to look at every element, so it costs O(N). That will matter in later lessons.',
+    walk: 'X in A walks along A and stops as soon as it finds X. The answer is already True or False, so return it as it is. On a list, in may look at every element, so it costs O(N).',
     complexity: 'O(N)' },
 
   /* ---------------------------------------------------------------- 02 */
   { topic: 'count',
     id: 'count-02',
     title: 'How many different values?',
-    idea: 'A set keeps each value only once. set(A) throws away the repeats, and len() counts what is left.',
-    brief: 'You get a list of numbers A. Return how many different values it contains. [2, 1, 1, 2, 3, 1] has three different values: 1, 2 and 3. A can be empty. A has up to 100,000 numbers.',
+    idea: 'A set keeps each value only once. set(A) throws away the repeats.',
+    brief: 'A is a list of numbers (maybe empty). Return how many different values it holds; [2, 1, 1, 2, 3, 1] has three. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # your code here\n    pass\n',
@@ -55,15 +55,15 @@
     ],
     hint: 'Turn the list into a set, then measure its length.',
     solution: 'def solution(A):\n    return len(set(A))\n',
-    walk: 'set(A) builds a collection with no duplicates: every value from A is in it exactly once. len() of that set is the number of different values. Building a set from N items is O(N) on average. Remember this pair: set to remove repeats, len to count.',
+    walk: 'set(A) builds a collection with no repeats: every value from A is in it once. len() of that set is the number of different values. Remember the pair: set to drop repeats, len to count.',
     complexity: 'O(N)' },
 
   /* ---------------------------------------------------------------- 03 */
   { topic: 'count',
     id: 'count-03',
     title: 'The counting list',
-    idea: 'When the values are small whole numbers 1..M, make a list of M+1 zeros and use the value itself as the index: count[v] += 1. This is the counting list, the key tool of the whole topic.',
-    brief: 'You get a list A whose values are all between 1 and M, and the number M. Return a list count of length M+1 where count[v] is how many times v appears in A. count[0] stays 0. A can be empty. A has up to 100,000 numbers and M is up to 100,000.',
+    idea: 'The counting list. Make M + 1 zeros and use each value as an index: count[v] += 1.',
+    brief: 'A is a list of values from 1 to M (maybe empty), and M is given. Return a list count of length M + 1 where count[v] is how many times v appears in A; count[0] stays 0. A and M are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(A, M)',
     starter: 'def solution(A, M):\n    # your code here\n    pass\n',
@@ -81,15 +81,43 @@
     ],
     hint: 'Start with [0] * (M + 1), then add 1 at position v for every v in A.',
     solution: 'def solution(A, M):\n    count = [0] * (M + 1)\n    for v in A:\n        count[v] += 1\n    return count\n',
-    walk: '[0] * (M + 1) makes M+1 zeros, so the indexes run from 0 to M and every value v has its own slot. Each time you meet v you add 1 to count[v]. One pass over A, O(N). The trick to remember: the value is the index. You can only do this when the values are small whole numbers.',
+    walk: '[0] * (M + 1) makes M + 1 zeros, so every value v from 0 to M has its own slot. Each time you meet v, add 1 to count[v]. The trick: the value is the index, which only works for small whole numbers.',
     complexity: 'O(N + M)' },
 
   /* ---------------------------------------------------------------- 04 */
   { topic: 'count',
     id: 'count-04',
+    title: 'The biggest tally',
+    idea: 'max(count) is the biggest number in the counting list: how often the most common value appears.',
+    brief: 'A is a non-empty list of values from 1 to M, and M is given. Return how many times the most common value appears. A and M are up to 100,000.',
+    fn: 'solution',
+    sig: 'def solution(A, M)',
+    starter: 'def solution(A, M):\n    # build the counting list first\n    # your code here\n    pass\n',
+    examples: [
+      { in: 'solution([1, 2, 2, 3], 3)', out: '2' },
+      { in: 'solution([1, 2, 3], 3)', out: '1' }
+    ],
+    setup: 'BIG = [(i * 7) % 100 + 1 for i in range(100000)]\nBIG2 = BIG + [42]\n',
+    tests: [
+      { call: 'solution([1, 2, 2, 3], 3)', expect: '2' },
+      { call: 'solution([1, 2, 3], 3)', expect: '1', name: 'all tied' },
+      { call: 'solution([5], 5)', expect: '1', name: 'one element' },
+      { call: 'solution([3, 3, 1, 1, 1], 3)', expect: '3', name: 'three of a kind' },
+      { call: 'solution([2, 2, 2, 2], 2)', expect: '4', name: 'all the same' },
+      { call: 'solution(BIG, 100)', expect: '1000', name: 'big input, all tied', hidden: true },
+      { call: 'solution(BIG2, 100)', expect: '1001', name: 'big input, one winner', hidden: true }
+    ],
+    hint: 'Build the counting list, then ask max() for its biggest entry.',
+    solution: 'def solution(A, M):\n    count = [0] * (M + 1)\n    for v in A:\n        count[v] += 1\n    return max(count)\n',
+    walk: 'The counting list holds one tally per value. The biggest tally is its biggest entry, and max() finds it. Building the list is O(N) and max is O(M).',
+    complexity: 'O(N + M)' },
+
+  /* ---------------------------------------------------------------- 05 */
+  { topic: 'count',
+    id: 'count-05',
     title: 'The most common value',
-    idea: 'Once you have the counting list, max(count) is the biggest tally and count.index(...) finds which value has it.',
-    brief: 'You get a non-empty list A whose values are all between 1 and M, and the number M. Return the value that appears most often. If several values tie, return the smallest of them. A has up to 100,000 numbers and M is up to 100,000.',
+    idea: 'count.index(x) gives the first position holding x. The first position with the biggest tally is the most common value.',
+    brief: 'A is a non-empty list of values from 1 to M, and M is given. Return the value that appears most often; if several tie, return the smallest. A and M are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(A, M)',
     starter: 'def solution(A, M):\n    # build the counting list first\n    # your code here\n    pass\n',
@@ -107,17 +135,17 @@
       { call: 'solution(BIG, 100)', expect: '1', name: 'big input, all tied', hidden: true },
       { call: 'solution(BIG2, 100)', expect: '42', name: 'big input, one winner', hidden: true }
     ],
-    hint: 'max(count) tells you the highest tally; list.index gives the first position where it occurs.',
+    hint: 'max(count) is the biggest tally; count.index gives the first position where it sits.',
     solution: 'def solution(A, M):\n    count = [0] * (M + 1)\n    for v in A:\n        count[v] += 1\n    return count.index(max(count))\n',
-    walk: 'Build the counting list as in the last lesson. max(count) is the largest number of times anything appeared. count.index(that number) returns the first index holding it, and since indexes go up from 0, the first one is the smallest value, which is exactly the tie rule. Index 0 is never picked because count[0] stays 0 and A is not empty.',
+    walk: 'max(count) is the biggest tally, as in the last lesson. count.index(that number) gives the first index holding it, and lower indexes are smaller values, so a tie goes to the smallest. Index 0 is never picked because count[0] stays 0.',
     complexity: 'O(N + M)' },
 
-  /* ---------------------------------------------------------------- 05 */
+  /* ---------------------------------------------------------------- 06 */
   { topic: 'count',
-    id: 'count-05',
+    id: 'count-06',
     title: 'Does any value repeat?',
-    idea: 'A seen set remembers the values you have met. Checking v in seen is instant for a set (unlike a list). The moment you find a repeat you can return, without finishing the loop.',
-    brief: 'You get a list of numbers A. Return True if some value appears at least twice, otherwise False. The values can be any size. A can be empty. A has up to 100,000 numbers.',
+    idea: 'A seen set remembers the values you have met. Before adding v, ask if v is already in it.',
+    brief: 'A is a list of numbers of any size (maybe empty). Return True if some value appears at least twice, else False. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # your code here\n    pass\n',
@@ -137,15 +165,15 @@
     ],
     hint: 'Keep a set of values seen so far; if the next value is already in it, return True.',
     solution: 'def solution(A):\n    seen = set()\n    for v in A:\n        if v in seen:\n            return True\n        seen.add(v)\n    return False\n',
-    walk: 'Walk along A. Before adding v to seen, ask whether it is already there. If yes, you have found a repeat and return True at once. If the loop finishes without that happening, return False. A set answers v in seen in O(1), so the whole thing is O(N). With a list instead of a set it would be O(N*N) and the big test would time out.',
+    walk: 'Walk along A. If v is already in seen you have found a repeat, so return True at once; otherwise add v. A set answers v in seen in O(1), so the loop is O(N); a list instead of a set would make it O(N * N) and time out.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 06 */
+  /* ---------------------------------------------------------------- 07 */
   { topic: 'count',
-    id: 'count-06',
+    id: 'count-07',
     title: 'Where is the first repeat?',
-    idea: 'enumerate(A) gives you the index and the value together, so you can return the position instead of just True.',
-    brief: 'You get a list of numbers A. Return the index of the first element whose value has already appeared earlier in the list. If no value repeats, return -1. In [1, 2, 3, 2, 1] the answer is 3, because A[3] = 2 was already seen at index 1. A can be empty. A has up to 100,000 numbers.',
+    idea: 'enumerate(A) gives the index and the value together, so you can return the position.',
+    brief: 'A is a list of numbers (maybe empty). Return the index of the first element whose value appeared earlier, or -1 if none does; in [1, 2, 3, 2, 1] the answer is 3. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # seen set, as before, but return the index\n    # your code here\n    pass\n',
@@ -165,15 +193,15 @@
     ],
     hint: 'for k, v in enumerate(A) gives the index k and the value v; return k when v is already in seen.',
     solution: 'def solution(A):\n    seen = set()\n    for k, v in enumerate(A):\n        if v in seen:\n            return k\n        seen.add(v)\n    return -1\n',
-    walk: 'Same loop as the last lesson, but enumerate hands you k (the index) next to v (the value). When v is already in seen, k is the position of the first repeat, so return k. If you reach the end, return -1. Returning early means you stop at the first repeat, which is what the task asks for.',
+    walk: 'Same loop as the last lesson, but enumerate hands you k (the index) next to v (the value). When v is already in seen, return k. If you reach the end, return -1.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 07 */
+  /* ---------------------------------------------------------------- 08 */
   { topic: 'count',
-    id: 'count-07',
+    id: 'count-08',
     title: 'When have we seen all of 1..X?',
-    idea: 'A set never stores a value twice, so len(seen) is the number of different values met so far. When it reaches X, every number 1..X has appeared.',
-    brief: 'You get a number X and a list A whose values are all between 1 and X. Return the first index k such that every number from 1 to X appears somewhere in A[0..k]. If that never happens, return -1. In X = 3, A = [1, 3, 1, 2, 3] the answer is 3: after index 3 we have seen 1, 3 and 2. A can be empty. X and the length of A are up to 100,000.',
+    idea: 'len(seen) is how many different values you have met. When it reaches X, all of 1..X have appeared.',
+    brief: 'X is a number and A is a list of values from 1 to X (maybe empty). Return the first index k such that every number from 1 to X appears in A[0..k], or -1 if that never happens. X and the length of A are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(X, A)',
     starter: 'def solution(X, A):\n    # your code here\n    pass\n',
@@ -192,15 +220,15 @@
     ],
     hint: 'Add each value to a set and check len(seen) == X after each add.',
     solution: 'def solution(X, A):\n    seen = set()\n    for k, v in enumerate(A):\n        seen.add(v)\n        if len(seen) == X:\n            return k\n    return -1\n',
-    walk: 'Add every value to seen. Repeats change nothing, so the size of the set only grows when a new number arrives. Because all values are between 1 and X, there are at most X different ones, and len(seen) == X means all of 1..X are present. The first k where that is true is the answer. O(N), one pass.',
+    walk: 'Add every value to seen; a repeat changes nothing, so the set only grows on a new number. All values are from 1 to X, so len(seen) == X means all of them are present. The first k where that holds is the answer.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 08 */
+  /* ---------------------------------------------------------------- 09 */
   { topic: 'count',
-    id: 'count-08',
+    id: 'count-09',
     title: 'FrogRiverOne',
-    idea: 'Nothing new in the code. The new skill is reading a story and seeing the task you already solved: river positions are the numbers 1..X, seconds are the indexes of A, and "the frog can cross" means every number has appeared. Codility tasks are usually a story wrapped around a simple pattern.',
-    brief: 'This is the real Codility task. A frog sits on a river bank at position 0 and wants to reach the other bank at position X+1. Leaves fall on the river: at second k a leaf lands on position A[k] (A[k] is between 1 and X). The frog can cross only when every position from 1 to X has a leaf. Return the earliest second when the frog can cross, or -1 if it never can. N (the length of A) and X are up to 100,000.',
+    idea: 'Nothing new in the code. The new skill is reading a story and seeing the task you already solved.',
+    brief: 'Codility task FrogRiverOne. A frog at position 0 must reach X + 1; at second k a leaf lands on position A[k], and the frog can cross once every position 1..X has a leaf. Return the earliest second it can cross, or -1; N and X are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(X, A)',
     starter: 'def solution(X, A):\n    # your code here\n    pass\n',
@@ -220,15 +248,15 @@
     ],
     hint: 'This is exactly the last lesson: positions are values, seconds are indexes.',
     solution: 'def solution(X, A):\n    seen = set()\n    for k, v in enumerate(A):\n        seen.add(v)\n        if len(seen) == X:\n            return k\n    return -1\n',
-    walk: 'Each second k drops a leaf on position A[k]; add that position to seen. The frog needs all X positions, which is the same as len(seen) == X. The first second where that holds is the answer, and -1 if the loop ends first. In the example, after seconds 0..6 the set is {1, 3, 4, 2, 5}, size 5, so the answer is 6. One pass, O(N).',
+    walk: 'Each second k drops a leaf on position A[k]; add it to seen. The frog needs all X positions, which is len(seen) == X. The first second where that holds is the answer, else -1.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 09 */
+  /* ---------------------------------------------------------------- 10 */
   { topic: 'count',
-    id: 'count-09',
+    id: 'count-10',
     title: 'Is it a permutation? (sorting version)',
-    idea: 'A permutation of 1..N is the numbers 1 to N, each exactly once, in any order. The simplest check: sort A and compare it with list(range(1, N + 1)).',
-    brief: 'You get a non-empty list A of N whole numbers. Return 1 if A is a permutation of 1..N (every number from 1 to N appears exactly once), otherwise return 0. Codility wants the numbers 1 and 0 here, not True and False. N is up to 100,000, values are up to 1,000,000,000.',
+    idea: 'A permutation of 1..N is the numbers 1 to N, each once, in any order. Sorted, it must equal list(range(1, N + 1)).',
+    brief: 'A is a non-empty list of N whole numbers. Return 1 if A is a permutation of 1..N, else 0 (Codility wants 1 and 0, not True and False). N is up to 100,000 and values are up to 1,000,000,000.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # your code here\n    pass\n',
@@ -248,15 +276,45 @@
     ],
     hint: 'Sorted, a permutation of 1..N must look exactly like [1, 2, ..., N].',
     solution: 'def solution(A):\n    N = len(A)\n    if sorted(A) == list(range(1, N + 1)):\n        return 1\n    return 0\n',
-    walk: 'If A really contains 1..N once each, sorting it must give [1, 2, ..., N]. If anything is missing, repeated or too big, the sorted list differs somewhere, and the comparison fails. sorted() costs O(N log N), which is fast enough for 100,000 items. The next lesson does the same check without sorting.',
+    walk: 'If A holds 1..N once each, sorting it must give [1, 2, ..., N]. Anything missing, repeated or too big makes the sorted list differ somewhere. sorted() costs O(N log N), which is fast enough here.',
     complexity: 'O(N log N)' },
 
-  /* ---------------------------------------------------------------- 10 */
+  /* ---------------------------------------------------------------- 11 */
   { topic: 'count',
-    id: 'count-10',
+    id: 'count-11',
+    title: 'Are all values in range?',
+    idea: 'A range check. A value v is bad when v < 1 or v > N; return 0 as soon as you see one.',
+    brief: 'A is a non-empty list of N whole numbers. Return 1 if every value is from 1 to N, else 0. N is up to 100,000 and values can be 0, negative, or up to 1,000,000,000.',
+    fn: 'solution',
+    sig: 'def solution(A)',
+    starter: 'def solution(A):\n    # N = len(A)\n    # your code here\n    pass\n',
+    examples: [
+      { in: 'solution([4, 1, 3, 2])', out: '1' },
+      { in: 'solution([4, 1, 5])', out: '0' }
+    ],
+    tests: [
+      { call: 'solution([4, 1, 3, 2])', expect: '1' },
+      { call: 'solution([4, 1, 5])', expect: '0', name: 'too big' },
+      { call: 'solution([1])', expect: '1', name: 'one element' },
+      { call: 'solution([2])', expect: '0', name: 'one element, too big' },
+      { call: 'solution([0, 1, 2])', expect: '0', name: 'zero is too small' },
+      { call: 'solution([-1, 2])', expect: '0', name: 'negative' },
+      { call: 'solution([1, 1])', expect: '1', name: 'repeats are fine here' },
+      { call: 'solution([3, 2, 1000000000])', expect: '0', name: 'huge value' },
+      { call: 'solution(list(range(100000, 0, -1)))', expect: '1', name: 'big input', hidden: true },
+      { call: 'solution(list(range(1, 100000)) + [100001])', expect: '0', name: 'big input, last one too big', hidden: true }
+    ],
+    hint: 'N = len(A); loop and return 0 when v < 1 or v > N; return 1 at the end.',
+    solution: 'def solution(A):\n    N = len(A)\n    for v in A:\n        if v < 1 or v > N:\n            return 0\n    return 1\n',
+    walk: 'N is the length of A, and each value must be from 1 to N. The first value outside that range ends the loop with 0. If none is bad, return 1; one pass, O(N).',
+    complexity: 'O(N)' },
+
+  /* ---------------------------------------------------------------- 12 */
+  { topic: 'count',
+    id: 'count-12',
     title: 'PermCheck in one pass',
-    idea: 'You do not need to sort. N values that are all between 1 and N with no repeats must be exactly 1..N. A seen set catches the repeats, and a range check catches the bad values.',
-    brief: 'This is the real Codility task PermCheck. You get a non-empty list A of N whole numbers. Return 1 if A is a permutation of 1..N, otherwise 0. Solve it in O(N) with a seen set: if a value is below 1, above N, or already seen, return 0 at once. N is up to 100,000, values are up to 1,000,000,000.',
+    idea: 'Add the seen set. N values, all from 1 to N, with no repeats, must be exactly 1..N.',
+    brief: 'Codility task PermCheck. A is a non-empty list of N whole numbers; return 1 if A is a permutation of 1..N, else 0, in O(N) without sorting. N is up to 100,000 and values are up to 1,000,000,000.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # N = len(A); a value is bad if it is < 1, > N, or already seen\n    # your code here\n    pass\n',
@@ -277,15 +335,15 @@
     ],
     hint: 'Loop once; return 0 when v is out of range or in seen, else add it; return 1 at the end.',
     solution: 'def solution(A):\n    N = len(A)\n    seen = set()\n    for v in A:\n        if v < 1 or v > N or v in seen:\n            return 0\n        seen.add(v)\n    return 1\n',
-    walk: 'There are N slots and N allowed values (1..N). If every value is allowed and none repeats, the N values must fill all N slots, so A is a permutation. The loop checks exactly those two things and stops at the first problem. Set lookups are O(1), so the whole check is O(N) and needs no sorting.',
+    walk: 'There are N slots and N allowed values. If every value is in range and none repeats, the N values fill all N slots, so A is a permutation. The loop checks both things and stops at the first problem.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 11 */
+  /* ---------------------------------------------------------------- 13 */
   { topic: 'count',
-    id: 'count-11',
+    id: 'count-13',
     title: 'Smallest missing positive (first version)',
-    idea: 'Put A into a set, then count up from 1 with a while loop: the first number that is not in the set is the answer.',
-    brief: 'You get a list A of whole numbers, all 1 or larger. Return the smallest positive whole number (1, 2, 3, ...) that does not appear in A. For [1, 2, 4] the answer is 3. For [2, 3] the answer is 1. For an empty list the answer is 1. A has up to 100,000 numbers.',
+    idea: 'Count up with a while loop. Start at k = 1 and move up while k is in the set.',
+    brief: 'A is a list of whole numbers, all 1 or bigger (maybe empty). Return the smallest positive number (1, 2, 3, ...) that is not in A; for [1, 2, 4] it is 3. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # your code here\n    pass\n',
@@ -306,15 +364,15 @@
     ],
     hint: 'present = set(A); k = 1; while k in present: k += 1.',
     solution: 'def solution(A):\n    present = set(A)\n    k = 1\n    while k in present:\n        k += 1\n    return k\n',
-    walk: 'The set makes "is k present?" an O(1) question. Start at k = 1 and move up while k is present; the first k that is absent is the smallest missing positive. The loop can run at most N+1 times, because A holds only N numbers, so the total is O(N).',
+    walk: 'The set makes "is k present?" an O(1) question. Start at k = 1 and move up while k is present; the first absent k is the answer. The loop runs at most N + 1 times, so the total is O(N).',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 12 */
+  /* ---------------------------------------------------------------- 14 */
   { topic: 'count',
-    id: 'count-12',
+    id: 'count-14',
     title: 'MissingInteger',
-    idea: 'Now A can hold negatives and values up to a million. Nothing changes: those values sit in the set and k never reaches them. The answer is never larger than N+1, so the while loop still stops after at most N+1 steps.',
-    brief: 'This is the real Codility task MissingInteger. You get a non-empty list A of N whole numbers, which can be negative, zero or up to 1,000,000. Return the smallest positive whole number (greater than 0) that does not occur in A. For [1, 3, 6, 4, 1, 2] the answer is 5. For [-1, -3] the answer is 1. N is up to 100,000.',
+    idea: 'Now A can hold zero, negatives and values up to a million. Nothing changes: k never reaches them.',
+    brief: 'Codility task MissingInteger. A is a non-empty list of N whole numbers from -1,000,000 to 1,000,000; return the smallest positive number (greater than 0) that is not in A. N is up to 100,000.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # set + while loop counting up from 1, as before\n    # your code here\n    pass\n',
@@ -337,15 +395,15 @@
     ],
     hint: 'The code from the last lesson already works; think about why negatives do no harm.',
     solution: 'def solution(A):\n    present = set(A)\n    k = 1\n    while k in present:\n        k += 1\n    return k\n',
-    walk: 'Negative numbers and zero can never equal a positive k, so they never move the loop. A huge value like 1,000,000 only matters if every number 1..999,999 is also present, which cannot happen with 100,000 items. So the loop still stops by N+1 at the latest. The lesson: when the limits look scary, check whether they change the answer at all. Here they do not.',
+    walk: 'Zero and negative numbers can never equal a positive k, so they never move the loop. A huge value only matters if every number below it is present, which cannot happen with 100,000 items. So the loop still stops by N + 1.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 13 */
+  /* ---------------------------------------------------------------- 15 */
   { topic: 'count',
-    id: 'count-13',
+    id: 'count-15',
     title: 'Counters warm-up',
-    idea: 'A list of N counters, all starting at 0. The value v in A means "increase counter number v", and counter number v lives at index v-1.',
-    brief: 'You get a number N and a list A whose values are all between 1 and N. Start with N counters, all 0. For each value v in A, increase counter v by 1 (that is counters[v-1]). Return the list of counters at the end. A can be empty. N and the length of A are up to 100,000.',
+    idea: 'N counters live in a list of N zeros. Counter number v is at index v - 1.',
+    brief: 'N is a number and A is a list of values from 1 to N (maybe empty). Start with N counters at 0; each value v in A adds 1 to counter v. Return the counters at the end; N and the length of A are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(N, A)',
     starter: 'def solution(N, A):\n    # your code here\n    pass\n',
@@ -363,15 +421,15 @@
     ],
     hint: 'counters = [0] * N, then counters[v - 1] += 1 for each v.',
     solution: 'def solution(N, A):\n    counters = [0] * N\n    for v in A:\n        counters[v - 1] += 1\n    return counters\n',
-    walk: 'This is the counting list again with one shift: counters are numbered 1..N but list indexes are 0..N-1, so counter v is counters[v-1]. Forgetting the -1 is the classic mistake here. One pass over A, O(N + M) where M is the length of A.',
+    walk: 'This is the counting list with one shift: counters are numbered 1..N but indexes run 0..N-1, so counter v is counters[v - 1]. Forgetting the - 1 is the classic mistake here. One pass, O(N + M).',
     complexity: 'O(N + M)' },
 
-  /* ---------------------------------------------------------------- 14 */
+  /* ---------------------------------------------------------------- 16 */
   { topic: 'count',
-    id: 'count-14',
+    id: 'count-16',
     title: 'Add the max counter rule (naive)',
-    idea: 'A second kind of operation: the value N+1 means "set every counter to the current maximum". The obvious way is to compute max(counters) and rebuild the whole list. It is correct, but it does N work per max operation, which will be too slow in the next lesson.',
-    brief: 'You get a number N and a list A. Values 1..N mean "increase that counter by 1", as before. The value N+1 means "max counter": set every counter to the largest value any counter has right now. Return the counters at the end. This lesson only has small inputs; write the straightforward version. With N = 5 and A = [3, 4, 4, 6, 1, 4, 4] the answer is [3, 2, 2, 4, 2].',
+    idea: 'A new operation: the value N + 1 means "set every counter to the biggest one". Compute max(counters) and rebuild the list.',
+    brief: 'N is a number and A is a list of values from 1 to N + 1. Values 1..N add 1 to that counter; N + 1 sets every counter to the biggest counter right now. Return the counters at the end; inputs are small here.',
     fn: 'solution',
     sig: 'def solution(N, A)',
     starter: 'def solution(N, A):\n    # if v == N + 1: set every counter to max(counters)\n    # your code here\n    pass\n',
@@ -386,19 +444,47 @@
       { call: 'solution(1, [1, 2, 1])', expect: '[2]', name: 'one counter' },
       { call: 'solution(2, [3, 1, 3])', expect: '[1, 1]', name: 'max at the end' },
       { call: 'solution(3, [2, 4])', expect: '[1, 1, 1]', name: 'max lifts the others' },
-      { call: 'solution(1000, MED)', expect: 'MEDEXP', name: 'medium input, 500 max operations', hidden: true }
+      { call: 'solution(1000, MED)', expect: 'MEDEXP', name: 'bigger input, 500 max operations', hidden: true }
     ],
     hint: 'Inside the loop: if v == N + 1, find the max and make a new list of N copies of it; else add 1 to counters[v - 1].',
     solution: 'def solution(N, A):\n    counters = [0] * N\n    for v in A:\n        if v == N + 1:\n            top = max(counters)\n            counters = [top] * N\n        else:\n            counters[v - 1] += 1\n    return counters\n',
-    walk: 'Two cases per value. Increase: add 1 at index v-1. Max counter: find the largest counter and replace the whole list with N copies of it. In the example, after 3, 4, 4 the counters are [0, 0, 1, 2, 0]; the 6 lifts everyone to 2; then 1, 4, 4 give [3, 2, 2, 4, 2]. Each max operation touches all N counters, so with M operations the worst case is O(N * M). Fine for small inputs, far too slow for 100,000 of each.',
+    walk: 'Two cases per value. A value from 1 to N adds 1 at index v - 1; the value N + 1 finds the biggest counter and replaces the whole list with N copies of it. Each max operation touches all N counters, which is far too slow for the real limits.',
     complexity: 'O(N * M) - too slow for the real limits' },
 
-  /* ---------------------------------------------------------------- 15 */
+  /* ---------------------------------------------------------------- 17 */
   { topic: 'count',
-    id: 'count-15',
+    id: 'count-17',
+    title: 'The biggest counter',
+    idea: 'Track the max as you go. After each increase, if that counter beats cur_max, update cur_max.',
+    brief: 'N is a number and A is a list of values from 1 to N (maybe empty). Each value v adds 1 to counter v; return the biggest counter at the end, or 0 if A is empty. N and the length of A are up to 100,000.',
+    fn: 'solution',
+    sig: 'def solution(N, A)',
+    starter: 'def solution(N, A):\n    # cur_max = biggest counter so far\n    # your code here\n    pass\n',
+    examples: [
+      { in: 'solution(5, [3, 4, 4, 1, 4])', out: '3' },
+      { in: 'solution(3, [])', out: '0' }
+    ],
+    setup: 'from collections import Counter\nBIG = [(i * i) % 100000 + 1 for i in range(100000)]\n_c = Counter(BIG)\nBIGMAX = max(_c.values())\n',
+    tests: [
+      { call: 'solution(5, [3, 4, 4, 1, 4])', expect: '3' },
+      { call: 'solution(3, [])', expect: '0', name: 'empty' },
+      { call: 'solution(1, [1, 1, 1])', expect: '3', name: 'one counter' },
+      { call: 'solution(2, [2])', expect: '1', name: 'one element' },
+      { call: 'solution(3, [1, 2, 3])', expect: '1', name: 'all tied' },
+      { call: 'solution(100000, BIG)', expect: 'BIGMAX', name: 'big input', hidden: true },
+      { call: 'solution(100000, [7] * 100000)', expect: '100000', name: 'big input, one counter hit', hidden: true }
+    ],
+    hint: 'cur_max = 0; after counters[v - 1] += 1, compare that counter with cur_max.',
+    solution: 'def solution(N, A):\n    counters = [0] * N\n    cur_max = 0\n    for v in A:\n        counters[v - 1] += 1\n        if counters[v - 1] > cur_max:\n            cur_max = counters[v - 1]\n    return cur_max\n',
+    walk: 'Only the counter you just increased can become the new biggest. So compare it with cur_max right after the increase and keep the bigger one. You never scan all the counters, so each step is O(1).',
+    complexity: 'O(N + M)' },
+
+  /* ---------------------------------------------------------------- 18 */
+  { topic: 'count',
+    id: 'count-18',
     title: 'MaxCounters',
-    idea: 'Lazy max. Instead of touching every counter on a max operation, remember two numbers: base, the floor every counter is at least, and cur_max, the largest counter so far. A max operation just sets base = cur_max. A counter is lifted to base only when you next touch it, and all of them at the very end.',
-    brief: 'This is the real Codility task MaxCounters. You get N and a list A of M values. Values 1..N increase that counter by 1; the value N+1 sets every counter to the current maximum. Return the final counters. N and M are up to 100,000, and the big test alternates increase and max operations, so a plain loop that rebuilds the list on every max operation is far too slow. Use the lazy idea: keep base and cur_max, and only lift a counter when you touch it.',
+    idea: 'Lazy max. On N + 1 just remember base = cur_max; lift a counter to base only when you next touch it.',
+    brief: 'Codility task MaxCounters. N is a number and A is a list of M values: 1..N adds 1 to that counter, N + 1 sets every counter to the biggest one. Return the final counters; N and M are up to 100,000, so rebuilding the list on every max operation is far too slow.',
     fn: 'solution',
     sig: 'def solution(N, A)',
     starter: 'def solution(N, A):\n    # base = floor every counter is at least; cur_max = biggest counter so far\n    # your code here\n    pass\n',
@@ -417,17 +503,17 @@
       { call: 'solution(BIGN, BIG2)', expect: 'BIG2EXP', name: 'big input, increase after the last max', hidden: true },
       { call: 'solution(BIGN, BIGINC)', expect: '[1] * BIGN', name: 'big input, no max operations', hidden: true }
     ],
-    hint: 'On v == N + 1 only do base = cur_max; when increasing a counter, first raise it to base if it is below, then add 1 and update cur_max; at the end return max(c, base) for every counter.',
+    hint: 'On N + 1 only set base = cur_max; when increasing, lift the counter to base first, then add 1; at the end return max(c, base) for each counter.',
     solution: 'def solution(N, A):\n    counters = [0] * N\n    base = 0\n    cur_max = 0\n    for v in A:\n        if v == N + 1:\n            base = cur_max\n        else:\n            if counters[v - 1] < base:\n                counters[v - 1] = base\n            counters[v - 1] += 1\n            if counters[v - 1] > cur_max:\n                cur_max = counters[v - 1]\n    return [max(c, base) for c in counters]\n',
-    walk: 'A max operation promises "every counter is now at least cur_max". Writing that promise down as base costs O(1) instead of O(N). When you later increase a counter, you first honour the promise (lift it to base if it is lower), then add 1, and keep cur_max up to date. Counters that were never touched again still owe the lift, so the last line applies max(c, base) to all of them once. Every operation is O(1) and the final pass is O(N), so the total is O(N + M).',
+    walk: 'A max operation promises "every counter is now at least cur_max"; writing that down as base costs O(1). When you later increase a counter, first lift it to base if it is lower, then add 1, and keep cur_max up to date. Counters never touched again still owe the lift, so the last line applies max(c, base) to all of them.',
     complexity: 'O(N + M)' },
 
-  /* ---------------------------------------------------------------- 16 */
+  /* ---------------------------------------------------------------- 19 */
   { topic: 'count',
-    id: 'count-16',
+    id: 'count-19',
     title: 'How many are below X?',
-    idea: 'A counter variable: start at 0 and add 1 every time a condition is true. Here the condition is v < X.',
-    brief: 'You get a list of numbers A and a number X. Return how many values in A are strictly smaller than X. The values can be negative. A can be empty. A has up to 100,000 numbers.',
+    idea: 'A counter variable. Start at 0 and add 1 every time v < X is true.',
+    brief: 'A is a list of numbers (maybe empty, maybe negative) and X is a number. Return how many values in A are smaller than X. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A, X)',
     starter: 'def solution(A, X):\n    # your code here\n    pass\n',
@@ -445,18 +531,44 @@
     ],
     hint: 'below = 0, then below += 1 for every v with v < X.',
     solution: 'def solution(A, X):\n    below = 0\n    for v in A:\n        if v < X:\n            below += 1\n    return below\n',
-    walk: 'Look at each value once and add 1 to below when it is smaller than X. Strictly smaller means a value equal to X is not counted. This is the simplest counting pattern, and it is the shape of many bigger tasks: a counter plus a condition inside a loop. O(N).',
+    walk: 'Look at each value once and add 1 to below when it is smaller than X. A value equal to X does not count. This is the simplest counting pattern: a counter plus a condition inside a loop.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 17 */
+  /* ---------------------------------------------------------------- 20 */
   { topic: 'count',
-    id: 'count-17',
-    title: 'Values that appear exactly once',
-    idea: 'A dict can count values of any size, no M needed. count.get(v, 0) reads the current tally and gives 0 when v is new. Count first, then filter the tallies.',
-    brief: 'You get a list of numbers A. Return how many different values appear exactly once in A. In [1, 2, 2, 3, 3, 3, 4] the values 1 and 4 appear once, so the answer is 2. The values can be any size. A can be empty. A has up to 100,000 numbers.',
+    id: 'count-20',
+    title: 'Count with a dict',
+    idea: 'A dict can count values of any size. count[v] = count.get(v, 0) + 1 adds 1 to the tally of v.',
+    brief: 'A is a list of numbers of any size (maybe empty). Return a dict where each key is a value from A and each entry is how many times it appears. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
-    starter: 'def solution(A):\n    # your code here\n    pass\n',
+    starter: 'def solution(A):\n    count = {}\n    # your code here\n    pass\n',
+    examples: [
+      { in: 'solution([1, 2, 2, 3, 3, 3])', out: '{1: 1, 2: 2, 3: 3}' },
+      { in: 'solution([])', out: '{}' }
+    ],
+    tests: [
+      { call: 'solution([1, 2, 2, 3, 3, 3])', expect: '{1: 1, 2: 2, 3: 3}' },
+      { call: 'solution([])', expect: '{}', name: 'empty' },
+      { call: 'solution([7])', expect: '{7: 1}', name: 'one element' },
+      { call: 'solution([5, 5])', expect: '{5: 2}', name: 'all the same' },
+      { call: 'solution([1000000000, -5, 1000000000])', expect: '{1000000000: 2, -5: 1}', name: 'huge and negative values' },
+      { call: 'solution(list(range(50000)) + list(range(25000)))', expect: '{i: (2 if i < 25000 else 1) for i in range(50000)}', name: 'big input', hidden: true }
+    ],
+    hint: 'count.get(v, 0) gives the tally so far, or 0 if v is new.',
+    solution: 'def solution(A):\n    count = {}\n    for v in A:\n        count[v] = count.get(v, 0) + 1\n    return count\n',
+    walk: 'A counting list needs small values, because the value is the index. A dict has no such limit: the value is the key. count.get(v, 0) reads the tally, or gives 0 if v is new, and + 1 counts one more.',
+    complexity: 'O(N)' },
+
+  /* ---------------------------------------------------------------- 21 */
+  { topic: 'count',
+    id: 'count-21',
+    title: 'Values that appear exactly once',
+    idea: 'Count first, then filter the tallies. Loop over the dict and count the entries equal to 1.',
+    brief: 'A is a list of numbers of any size (maybe empty). Return how many different values appear exactly once; in [1, 2, 2, 3, 3, 3, 4] that is 2. A has up to 100,000 numbers.',
+    fn: 'solution',
+    sig: 'def solution(A)',
+    starter: 'def solution(A):\n    count = {}\n    # your code here\n    pass\n',
     examples: [
       { in: 'solution([1, 2, 2, 3, 3, 3, 4])', out: '2' }
     ],
@@ -470,17 +582,17 @@
       { call: 'solution(list(range(50000)) + list(range(25000)))', expect: '25000', name: 'big input', hidden: true },
       { call: 'solution(list(range(100000)))', expect: '100000', name: 'big input, all unique', hidden: true }
     ],
-    hint: 'First loop: count[v] = count.get(v, 0) + 1. Second loop: add 1 for every tally equal to 1.',
+    hint: 'Count with the dict first, then add 1 for every tally equal to 1.',
     solution: 'def solution(A):\n    count = {}\n    for v in A:\n        count[v] = count.get(v, 0) + 1\n    ones = 0\n    for v in count:\n        if count[v] == 1:\n            ones += 1\n    return ones\n',
-    walk: 'A counting list needs the values to be small, because the value is the index. A dict has no such limit: the value is the key. count.get(v, 0) + 1 is the one-line way to add 1 to a tally that may not exist yet. Then loop over the dict and count the tallies that equal 1. Two passes, O(N).',
+    walk: 'The first loop builds the dict of tallies from the last lesson. The second loop walks the dict and adds 1 for every tally that equals 1. Two passes, O(N).',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 18 */
+  /* ---------------------------------------------------------------- 22 */
   { topic: 'count',
-    id: 'count-18',
+    id: 'count-22',
     title: 'Counting equal pairs',
-    idea: 'You do not need to look at pairs one by one. If a value appears c times, it makes c * (c - 1) // 2 pairs. Count first, then add that formula for every value.',
-    brief: 'You get a list of numbers A. Return the number of pairs of positions (i, j) with i < j and A[i] == A[j]. In [1, 2, 1, 2] the pairs are (0, 2) and (1, 3), so the answer is 2. A can be empty. A has up to 100,000 numbers, and the big test has very few different values, so checking every pair would be 5,000,000,000 steps.',
+    idea: 'A value that appears c times makes c * (c - 1) // 2 pairs. Count first, then add that up.',
+    brief: 'A is a list of numbers (maybe empty). Return the number of pairs of positions (i, j) with i < j and A[i] == A[j]; in [1, 2, 1, 2] there are 2. A has up to 100,000 numbers with few different values, so checking every pair is far too slow.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # count with a dict first, then use c * (c - 1) // 2 per value\n    # your code here\n    pass\n',
@@ -500,15 +612,44 @@
     ],
     hint: 'Count each value with a dict, then sum c * (c - 1) // 2 over the tallies.',
     solution: 'def solution(A):\n    count = {}\n    for v in A:\n        count[v] = count.get(v, 0) + 1\n    pairs = 0\n    for c in count.values():\n        pairs += c * (c - 1) // 2\n    return pairs\n',
-    walk: 'Take one value that appears c times. Each of those c positions can pair with any of the other c-1, which counts every pair twice (once from each side), so there are c * (c - 1) // 2 pairs. Different values never pair with each other, so you simply add this up over all values. Counting is O(N) and the formula is O(1) per value, so the total is O(N), however many pairs there are.',
+    walk: 'Take one value that appears c times. Each of its c positions can pair with c - 1 others, which counts every pair twice, so there are c * (c - 1) // 2 pairs. Different values never pair, so add this up over all values.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 19 */
+  /* ---------------------------------------------------------------- 23 */
   { topic: 'count',
-    id: 'count-19',
+    id: 'count-23',
+    title: 'The biggest tally, huge values',
+    idea: 'When values go up to a billion, a counting list will not fit in memory. Count in a dict and use count.values().',
+    brief: 'A is a non-empty list of whole numbers from 0 to 1,000,000,000. Return how many times the most common value appears. A has up to 100,000 numbers.',
+    fn: 'solution',
+    sig: 'def solution(A)',
+    starter: 'def solution(A):\n    # dict count, then the biggest tally\n    # your code here\n    pass\n',
+    examples: [
+      { in: 'solution([1000000000, 7, 1000000000, 7])', out: '2' },
+      { in: 'solution([3, 3, 1, 1, 2])', out: '2' }
+    ],
+    setup: 'BIG = [(i % 50000) * 20000 + 1 for i in range(100000)]\nBIG2 = BIG + [999980001]\n',
+    tests: [
+      { call: 'solution([1000000000, 7, 1000000000, 7])', expect: '2' },
+      { call: 'solution([3, 3, 1, 1, 2])', expect: '2', name: 'two tied' },
+      { call: 'solution([5])', expect: '1', name: 'one element' },
+      { call: 'solution([2, 1, 2])', expect: '2', name: 'clear winner' },
+      { call: 'solution([1000000000])', expect: '1', name: 'largest allowed value' },
+      { call: 'solution([0, 0, 9])', expect: '2', name: 'zero can win' },
+      { call: 'solution(BIG)', expect: '2', name: 'big input, all tied', hidden: true },
+      { call: 'solution(BIG2)', expect: '3', name: 'big input, huge winner', hidden: true }
+    ],
+    hint: 'Count with a dict, then take max(count.values()).',
+    solution: 'def solution(A):\n    count = {}\n    for v in A:\n        count[v] = count.get(v, 0) + 1\n    return max(count.values())\n',
+    walk: 'A counting list sized by the largest value would need a billion slots. A dict only stores the values that occur, at most 100,000 here. count.values() is all the tallies, and max picks the biggest.',
+    complexity: 'O(N)' },
+
+  /* ---------------------------------------------------------------- 24 */
+  { topic: 'count',
+    id: 'count-24',
     title: 'Most frequent value, huge values',
-    idea: 'Lesson 4 used a counting list because the values were at most M. Now values go up to 1,000,000,000, and a list with a billion slots will not fit in memory. A dict only stores the values that actually occur, so use a dict and pick the best entry by hand, with the tie rule written out.',
-    brief: 'You get a non-empty list A of whole numbers, each between 0 and 1,000,000,000. Return the value that appears most often. If several values tie, return the smallest of them. A has up to 100,000 numbers.',
+    idea: 'Pick the best key by hand. A key replaces best when its tally is bigger, or equal and the key is smaller.',
+    brief: 'A is a non-empty list of whole numbers from 0 to 1,000,000,000. Return the value that appears most often; if several tie, return the smallest. A has up to 100,000 numbers.',
     fn: 'solution',
     sig: 'def solution(A)',
     starter: 'def solution(A):\n    # dict count, then choose: more often wins; on a tie the smaller value wins\n    # your code here\n    pass\n',
@@ -529,15 +670,15 @@
     ],
     hint: 'Keep best; replace it when count[v] is bigger, or equal with v smaller.',
     solution: 'def solution(A):\n    count = {}\n    for v in A:\n        count[v] = count.get(v, 0) + 1\n    best = None\n    for v in count:\n        if best is None or count[v] > count[best] or (count[v] == count[best] and v < best):\n            best = v\n    return best\n',
-    walk: 'Count with a dict as in the last two lessons. Then walk through the keys and keep the best one so far: a key replaces best if its tally is higher, or if the tally is equal and the key is smaller. Starting best at None and accepting the first key handles the beginning. The dict has at most N keys, so both loops are O(N). Memory is the point here: a counting list sized by the largest value would be 1,000,000,001 slots; a dict uses at most 100,000.',
+    walk: 'Count with a dict as before. Then walk through the keys and keep the best one so far: a key replaces best if its tally is higher, or if the tally is equal and the key is smaller. Starting best at None and accepting the first key handles the start.',
     complexity: 'O(N)' },
 
-  /* ---------------------------------------------------------------- 20 */
+  /* ---------------------------------------------------------------- 25 */
   { topic: 'count',
-    id: 'count-20',
+    id: 'count-25',
     title: 'Answering many count queries',
-    idea: 'When you have many questions about the same list, do the counting once and then answer each question with one lookup. Precompute, then query in O(1).',
-    brief: 'You get a number N, a list A whose values are all between 0 and N, and a list of queries Q. For each query value q, you must say how many times q appears in A. Return a list with one answer per query, in query order. Calling A.count(q) for every query would be O(N) per query; with 100,000 values and 100,000 queries that is 10,000,000,000 steps. Build the counting list once instead. A and Q can be empty. N, the length of A and the length of Q are up to 100,000.',
+    idea: 'Count once, then answer each question with one lookup. Precompute, then query in O(1).',
+    brief: 'N is a number, A is a list of values from 0 to N, and Q is a list of queries. For each query q return how many times q appears in A, as a list in query order. A and Q may be empty; N, len(A) and len(Q) are up to 100,000.',
     fn: 'solution',
     sig: 'def solution(N, A, Q)',
     starter: 'def solution(N, A, Q):\n    # build the counting list once, then look up each query\n    # your code here\n    pass\n',
@@ -556,7 +697,7 @@
     ],
     hint: 'count = [0] * (N + 1) filled once; then return [count[q] for q in Q].',
     solution: 'def solution(N, A, Q):\n    count = [0] * (N + 1)\n    for v in A:\n        count[v] += 1\n    return [count[q] for q in Q]\n',
-    walk: 'The counting list from lesson 3 answers "how many times does q appear?" in one lookup, count[q]. So build it once (O(N)) and then each query costs O(1), giving O(N + Q) in total instead of O(N * Q). This precompute-then-query shape is the bridge to the next topic, prefix sums, where the precomputed list answers range questions in the same way.',
+    walk: 'The counting list answers "how many times does q appear?" in one lookup, count[q]. Build it once, O(N), and each query then costs O(1), so the total is O(N + Q) instead of O(N * Q). Calling A.count(q) for every query would be 10,000,000,000 steps.',
     complexity: 'O(N + Q)' }
 
   );
