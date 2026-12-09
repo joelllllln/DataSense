@@ -1,7 +1,7 @@
 {
   "name": "scikit-learn Trainer",
   "short_name": "scikit-learn",
-  "description": "One tiny scikit-learn idea per lesson, in order, from fit and predict to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).",
+  "description": "Start at zero: one tiny scikit-learn idea per lesson, in order, from making a model object to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).",
   "start_url": ".",
   "scope": ".",
   "id": "sklearn-trainer",
