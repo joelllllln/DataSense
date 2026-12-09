@@ -2,8 +2,9 @@
 window.TRAINER = {
   id: 'sklearn', name: 'scikit-learn Trainer', short: 'scikit-learn', needs: ['scikit-learn', 'pandas'], bigInputs: false, examMinutes: 45, budget: 25,
   preimport: 'import numpy as np\nimport pandas as pd\nimport sklearn\nfrom sklearn import linear_model, tree, ensemble, neighbors, svm, naive_bayes, preprocessing, pipeline, compose, impute, model_selection, metrics, cluster, decomposition',
-  intro: 'One tiny scikit-learn idea per lesson, in order, from fit and predict to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).',
+  intro: 'Start at zero: one tiny scikit-learn idea per lesson, in order, from making a model object to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).',
   topics: [
+    { id: 'zero', name: 'scikit-learn from zero', blurb: 'Assumes nothing. What a model object is, what X and y look like, fit, predict, score, one tiny step at a time.' },
     { id: 'flow', name: 'The fit / predict workflow', blurb: 'X and y shapes, train_test_split, fit, predict, score, random_state, stratify, fit on train only.' },
     { id: 'linreg', name: 'Linear regression', blurb: 'LinearRegression, coef_ and intercept_, MSE, RMSE, MAE, R², PolynomialFeatures, Ridge, Lasso, alpha.' },
     { id: 'logreg', name: 'Logistic regression & metrics', blurb: 'LogisticRegression, predict_proba, thresholds, accuracy, precision, recall, F1, confusion matrix, ROC AUC, class_weight.' },
