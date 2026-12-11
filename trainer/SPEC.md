@@ -65,9 +65,22 @@ Per test optional: name, hidden, unordered, tol.
 - Return types matter: say in the brief whether to return an int, float, list, array, Series or DataFrame, and
   make the solution return exactly that (e.g. `int(np.sum(A))`, not a numpy int, when the brief says int).
 
+## Short text (one idea, one ask)
+
+Every lesson teaches ONE new thing and asks for ONE return value. If a lesson needs two new things or returns a
+tuple/dict of separate results, split it into two lessons. Keep the words few (validator warns above the hard limit):
+
+| field | aim | hard limit |
+|---|---|---|
+| title | 30 chars | 45 |
+| idea | 1-2 short sentences, ~100 chars | 140 |
+| brief | what to do + what to return (type), ~110 chars | 160 |
+| hint | usually one line of code, ~60 chars | 90 |
+| walk | 1-2 sentences: why, and the one thing to remember, ~120 chars | 170 |
+
 ## Ladder rules
 
-- 16 lessons per topic (14–20 is fine). Lesson N adds exactly ONE new idea over lesson N−1. First lessons are tiny
+- 16 lessons per topic (14–30 is fine; more, smaller lessons beat fewer, bigger ones). Lesson N adds exactly ONE new idea over lesson N−1. First lessons are tiny
   (one call). The last 1–2 lessons are realistic small tasks that combine the topic's ideas; mark them `capstone: true`.
 - Plain English. Short words and sentences. The learner knows Python and is good at pandas basics; still teach every
   idea explicitly, name the function or method in the idea, and show its shape in the sig/brief.
@@ -79,7 +92,7 @@ Per test optional: name, hidden, unordered, tol.
   Pass every test and example.
 - Tests: 4–8 per lesson. The example, an edge case (empty, one row, NaN, duplicates, negative numbers, a single column),
   at least one `hidden: true`. Put inputs and expected values in `setup` when they are more than a short literal.
-- Hint: one sentence. Walk: explains the solution to someone who could not do it. complexity: O(…) or 'n/a'.
+- Hint: one short line. Walk: one or two short sentences for someone who could not do it. complexity: O(…) or 'n/a'.
 - Spelling and grammar correct. No emoji. JS strings single-quoted; escape `'` as `\'` or use "double quotes" inside
   Python strings. Code ASCII only.
 - Run `node trainer/validate.js <app> <app>/data_<topic>.js` and fix everything it reports until it prints `OK`

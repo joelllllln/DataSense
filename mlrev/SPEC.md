@@ -21,40 +21,45 @@ candidate sitting a technical ML test. Goal: condensed facts they must know and 
 
 ## Card types (each stage is an ordered list of these)
 
+**One card = one fact.** Short, simple words. If a card says two things, make it two cards.
+
 ```js
-{ type: 'info', title: 'max_depth', body: 'Max 50 words. Short sentences. One fact per line is good.',
-  code: 'optional: a formula or sklearn line, max 6 lines, max 48 chars per line',
-  table: [['Hyperparameter', 'Default', 'Higher value means'], ['n_estimators', '100', 'more trees, slower, less variance']] }   // optional, max 8 rows x 3 cols
-{ type: 'recall', q: 'Say back: the 4 steps of training a random forest.',
-  a: 'The model answer, max 70 words, bullet lines with "\\n".',
-  keywords: ['bootstrap', 'random subset of features', 'full depth', 'vote or average'] }   // 3-6 must-say phrases, shown after reveal
-{ type: 'quiz', q: 'Question?', choices: ['correct', 'wrong', 'wrong'], why: 'One line.' }   // choices[0] correct, 3-4 choices
+{ type: 'info', title: 'n_neighbors (k)', body: 'How many neighbours vote. Default 5.',
+  code: 'optional: one formula or sklearn line, max 3 lines (hard max 4), max 48 chars per line',
+  table: [['Hyperparameter', 'Default'], ['n_estimators', '100']] }   // optional, max 5 rows incl. header, cells max 6 words
+{ type: 'recall', q: 'What does k = 1 do to kNN?',
+  a: 'Overfits. Each point is its own neighbour, so training accuracy is 100% and the boundary is jagged.',
+  keywords: ['overfits', '100%', 'jagged'] }   // 2-4 must-say phrases, each found word for word in a
+{ type: 'quiz', q: 'Which k gives the smoothest boundary?', choices: ['Large k', 'k = 1', 'k = 3'], why: 'More neighbours vote, so the boundary is smoother.' }   // choices[0] correct, 3-4 choices
 ```
+
+Limits (the validator enforces them):
+- info: body aim for 22 words or fewer (hard max 30), ONE fact; title max 6 words and names that fact.
+- recall: q asks ONE narrow thing (max 18 words); a max 35 words (aim 25); 2-4 keywords.
+- quiz: q max 20 words; each choice max 10 words (aim 6); why max 20 words.
+- oneLiner max 22 words.
+- Never "Name all the hyperparameters and what each does": ask about one at a time.
 
 ## What each stage must contain
 
-**setup** (10–14 cards): what kind of model (task, parametric or not, output type); the inputs it needs (scaling? encoding?
-missing values? linear? distances?); EVERY main sklearn hyperparameter as an info card or a shared table with
-default + what raising it does + the overfit/underfit direction; the key attributes after fit (`coef_`, `feature_importances_`,
-`n_support_`, `inertia_` …); training and prediction time complexity; the loss / objective it minimises, named;
-3–4 recall cards (e.g. "Name the hyperparameters and what each does"); 1–2 quizzes.
+Order: 2-4 info cards, then a recall or quiz on what was just shown, and repeat.
 
-**works** (10–14 cards): the algorithm as numbered steps in ONE card (max 8 steps, each ≤ 12 words); then one card per
-step that needs maths, with the formula in `code` and every symbol defined in the body; the key equation(s)
-(hypothesis, loss, update rule, split criterion, distance, kernel, probability rule …); a tiny worked number
-example where it helps (3–5 data points); what changes for regression vs classification where relevant;
-3–4 recall cards ("Write the logistic loss and define each symbol", "Explain how a split is chosen"); 1–2 quizzes.
+**setup** (12-32 cards): what kind of model; each input need (scaling, encoding, missing values) as its own card;
+each main sklearn hyperparameter as its own card (default + what raising it does), plus ONE short table of defaults;
+key attributes after fit; time complexity; the loss it minimises; at least 3 recall and 1 quiz.
 
-**use** (8–12 cards): use it when (bullets); avoid it when (bullets); assumptions; strengths; limitations
-(each with the one-line reason); common exam traps (scaling, leakage, imbalance, k choice, local minima …);
-"compared with" cards against its nearest neighbours (e.g. RF vs gradient boosting, k-means vs DBSCAN);
-the one-breath summary ("If asked to describe X in 20 seconds: …"); 3 recall cards; 1 quiz.
+**works** (12-32 cards): the algorithm as numbered steps in ONE card (max 6 steps, each max 6 words);
+then one card per step that needs maths, formula in `code`, symbols defined in the body; a tiny worked example
+where it helps; regression vs classification where relevant; at least 3 recall and 1 quiz.
+
+**use** (10-28 cards): use it when; avoid it when; each strength and each limitation as its own card with the
+one-line reason; common exam traps; "compared with" cards; the 20-second summary; at least 3 recall and 1 quiz.
 
 ## Rules
 - Plain English, short sentences, exact names (`n_neighbors`, not "k param"). Default values must be scikit-learn 1.4 defaults.
 - Formulas in `code` as plain text / Unicode (ŷ, Σ, β, λ, ‖w‖, ∂), one per line, symbols defined in `body`.
 - No filler. Every card is something the test could ask. Numbers and names over adjectives.
-- Recall answers are the model answer the learner should reproduce: short, complete, in the order you would say it.
+- Recall answers are the model answer the learner should reproduce: short, in the order you would say it.
 - `choices[0]` is always correct. Single-quoted JS strings, escape `'` as `\'` or use double quotes inside.
 - Validate: `node mlrev/validate.js mlrev/data_<id>.js` until it prints OK.
 

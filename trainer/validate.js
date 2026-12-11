@@ -39,7 +39,7 @@ for (const f of files) {
   try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: win }); }
   catch (e) { bad(f, 'does not load: ' + e.message); continue; }
   const L = win.LESSONS;
-  if (L.length < 12 || L.length > 22) warn(f, L.length + ' lessons (want 14–20)');
+  if (L.length < 12 || L.length > 30) warn(f, L.length + ' lessons (want 14–30)');
   const ids = new Set();
   L.forEach((t, i) => {
     const id = t.id || ('#' + i);
@@ -59,7 +59,8 @@ for (const f of files) {
     if (NEEDS_BIG && !(t.tests || []).some(c => /big/i.test(c.name || ''))) warn(id, 'no "big input" test');
     (t.tests || []).forEach((c, j) => { if (!c.call || !c.expect) bad(id, 'test ' + j + ' needs call and expect'); });
     if (/[^\x00-\x7F]/.test(t.solution || '') || /[^\x00-\x7F]/.test(t.starter || '')) warn(id, 'non-ASCII in code');
-    if ((t.idea || '').length > 420) warn(id, 'idea is long (' + t.idea.length + ' chars)');
+    // Short text: one idea, one ask. Limits in characters.
+    [['title', 45], ['idea', 140], ['brief', 160], ['hint', 90], ['walk', 170]].forEach(([k, n]) => { if ((t[k] || '').length > n) warn(id, k + ' is long (' + t[k].length + ' chars, aim for ' + n + ' or fewer)'); });
     if (problems > before) return;   // shape problems in this lesson: skip running it, but keep checking the rest
     const opts = { unordered: !!t.unordered, tol: t.tol || 1e-6, budget: t.budget || CFG.budget || 10, setup: (CFG.preimport ? CFG.preimport + '\n' : '') + (t.setup || '') };
     const t0 = Date.now();
