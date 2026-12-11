@@ -1,5 +1,5 @@
 /* DS Notes service worker — network first, cache fallback (so edits show up straight away, and it still opens offline). */
-const CACHE = 'dsnotes-v1';
+const CACHE = 'dsnotes-v2';
 const ASSETS = ['./', './index.html', './app.js', './cards.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
