@@ -1,3 +1,4 @@
+/* scikit-learn Trainer — topic "trees": Trees & ensembles (21 lessons, one small step each). */
 (function () {
   window.LESSONS = window.LESSONS || [];
 
@@ -35,8 +36,8 @@
 
   /* ------------------------------------------------------------------ 01 */
   { topic: 'trees', id: 'trees-01', title: 'Fit a decision tree',
-    idea: 'DecisionTreeClassifier is a model that learns a chain of yes/no questions about the features. Use random_state=0 so the same tree grows every run.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return its predictions for X_new as a NumPy array of shape (len(X_new),).',
+    idea: 'DecisionTreeClassifier learns a chain of yes/no questions. random_state=0 grows the same tree every run.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return the predictions for X_new (array).',
     fn: 'solution', sig: 'def solution(X, y, X_new)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_new):\n    # your code here\n    pass\n',
     setup: DATA,
@@ -48,15 +49,15 @@
       { call: 'solution(X, y, X)', expect: 'y', name: 'a full tree memorises its training rows', hidden: true },
       { call: 'solution(X2, y2, X2[:5])', expect: 'np.array([0, 0, 1, 1, 0])', name: 'second data set', hidden: true }
     ],
-    hint: 'Make the model, fit it on X and y, then return model.predict(X_new).',
+    hint: 'model.fit(X, y), then return model.predict(X_new)',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_new):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return model.predict(X_new)\n',
-    walk: 'The tree picks the feature and cut point that best separate the classes, then repeats inside each half. predict walks each new row down the questions to a leaf and returns that leaf\'s class. A tree with no limits gets every training row right, so predicting X gives back y.',
+    walk: 'The tree keeps asking the question that best splits the classes. With no limit it gets every training row right.',
     complexity: 'O(n log n * features)' },
 
   /* ------------------------------------------------------------------ 02 */
   { topic: 'trees', id: 'trees-02', title: 'How deep is the tree?',
-    idea: 'A fitted tree can tell you its depth. model.get_depth() is the number of questions on the longest path from the top to a leaf.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return the depth of the tree as an int.',
+    idea: 'model.get_depth() is the number of questions on the longest path from the top to a leaf.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return the depth of the tree (int).',
     fn: 'solution', sig: 'def solution(X, y)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # fit, then ask the tree about itself\n    pass\n',
     setup: DATA,
@@ -68,15 +69,15 @@
       { call: 'solution(Xtr, ytr)', expect: '11', name: 'training part only', hidden: true },
       { call: 'solution(X2, y2)', expect: '6', name: 'second data set', hidden: true }
     ],
-    hint: 'After fit, return int(model.get_depth()).',
+    hint: 'After fit, return int(model.get_depth())',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return int(model.get_depth())\n',
-    walk: 'Depth counts levels of questions. Four points that split cleanly at one cut give depth 1. If every row has the same class there is nothing to split, so the depth is 0.',
+    walk: 'Depth counts levels of questions. If every row has the same class, there is nothing to split, so the depth is 0.',
     complexity: 'O(n log n * features)' },
 
   /* ------------------------------------------------------------------ 03 */
   { topic: 'trees', id: 'trees-03', title: 'How many leaves?',
-    idea: 'A leaf is an end box of the tree where a prediction is made. model.get_n_leaves() counts the leaves.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return the number of leaves as an int.',
+    idea: 'A leaf is an end box where the tree makes its prediction. model.get_n_leaves() counts them.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return the number of leaves (int).',
     fn: 'solution', sig: 'def solution(X, y)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # fit, then count the leaves\n    pass\n',
     setup: DATA,
@@ -88,15 +89,15 @@
       { call: 'solution(Xtr, ytr)', expect: '23', name: 'training part only', hidden: true },
       { call: 'solution(X2, y2)', expect: '19', name: 'second data set', hidden: true }
     ],
-    hint: 'After fit, return int(model.get_n_leaves()).',
+    hint: 'After fit, return int(model.get_n_leaves())',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return int(model.get_n_leaves())\n',
-    walk: 'Every path of questions ends in a leaf, and each leaf holds one answer. One split makes two leaves; no split means one leaf. A tree with 35 leaves on 300 rows is cutting the data into very small groups.',
+    walk: 'Every path of questions ends in a leaf. One split makes two leaves. No split means one leaf.',
     complexity: 'O(n log n * features)' },
 
   /* ------------------------------------------------------------------ 04 */
   { topic: 'trees', id: 'trees-04', title: 'max_depth stops the tree early',
-    idea: 'max_depth=k tells the tree to stop asking questions after k levels. The tree can be shallower than k, but never deeper.',
-    brief: 'Fit a DecisionTreeClassifier with max_depth=k and random_state=0 on X and y. Return the depth of the fitted tree as an int.',
+    idea: 'max_depth=k stops the tree after k levels of questions. It can be shallower, but never deeper.',
+    brief: 'Fit DecisionTreeClassifier(max_depth=k, random_state=0) on X, y. Return the depth of the tree (int).',
     fn: 'solution', sig: 'def solution(X, y, k)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, k):\n    # DecisionTreeClassifier(max_depth=..., random_state=0)\n    pass\n',
     setup: DATA,
@@ -108,35 +109,56 @@
       { call: 'solution(Xs, ys, 3)', expect: '1', name: 'tiny data stops at 1', hidden: true },
       { call: 'solution(X2, y2, 2)', expect: '2', name: 'second data set', hidden: true }
     ],
-    hint: 'Pass max_depth=k when you make the model, fit, then return int(model.get_depth()).',
+    hint: 'DecisionTreeClassifier(max_depth=k, random_state=0), then get_depth()',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, k):\n    model = DecisionTreeClassifier(max_depth=k, random_state=0)\n    model.fit(X, y)\n    return int(model.get_depth())\n',
-    walk: 'max_depth is a ceiling. With k=2 the tree stops at two levels. With k=50 it still stops at 10, because by then every leaf is pure and there is nothing left to split.',
+    walk: 'max_depth is a ceiling. If every leaf is pure before k levels, the tree stops there anyway.',
     complexity: 'O(n log n * features)' },
 
   /* ------------------------------------------------------------------ 05 */
-  { topic: 'trees', id: 'trees-05', title: 'Overfitting: train vs test accuracy',
-    idea: 'A tree with no limits scores 1.0 on its own training rows but less on new rows. Scoring on both sets shows this gap, called overfitting.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return a list of two floats rounded to 2 places: [accuracy on X and y, accuracy on X_test and y_test].',
+  { topic: 'trees', id: 'trees-05', title: 'model.score gives accuracy',
+    idea: 'model.score(X_test, y_test) returns accuracy: the share of rows the model gets right.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return the accuracy on X_test, y_test, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
-    starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    # model.score(X, y) gives accuracy\n    pass\n',
+    starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    # your code here\n    pass\n',
     setup: DATA,
-    examples: [{ in: 'solution(Xtr, ytr, Xte, yte)', out: '[1.0, 0.88]' }],
+    examples: [{ in: 'solution(Xtr, ytr, Xte, yte)', out: '0.88' }],
     tests: [
-      { call: 'solution(Xtr, ytr, Xte, yte)', expect: '[1.0, 0.88]' },
-      { call: 'solution(Xtr, ytr, Xtr, ytr)', expect: '[1.0, 1.0]', name: 'testing on the training rows hides the problem' },
-      { call: 'len(solution(Xtr, ytr, Xte, yte))', expect: '2', name: 'two numbers' },
-      { call: 'solution(Xs, ys, Xs, ys)', expect: '[1.0, 1.0]', name: 'tiny data', hidden: true },
-      { call: 'solution(X2tr, y2tr, X2te, y2te)', expect: '[1.0, 0.92]', name: 'second data set', hidden: true }
+      { call: 'solution(Xtr, ytr, Xte, yte)', expect: '0.88' },
+      { call: 'solution(Xtr, ytr, Xtr, ytr)', expect: '1.0', name: 'scored on its own training rows' },
+      { call: 'type(solution(Xtr, ytr, Xte, yte)).__name__', expect: '"float"', name: 'a plain float' },
+      { call: 'solution(Xs, ys, Xs, ys)', expect: '1.0', name: 'tiny data', hidden: true },
+      { call: 'solution(X2tr, y2tr, X2te, y2te)', expect: '0.92', name: 'second data set', hidden: true },
+      { call: 'solution(X3tr, y3tr, X3te, y3te)', expect: '0.9', name: 'third data set', hidden: true }
     ],
-    hint: 'Return [round(model.score(X, y), 2), round(model.score(X_test, y_test), 2)].',
-    solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return [round(model.score(X, y), 2), round(model.score(X_test, y_test), 2)]\n',
-    walk: 'The tree keeps splitting until it has memorised the training rows, so training accuracy is 1.0. On rows it has never seen it gets 0.88. Always judge a model on data it did not train on.',
+    hint: 'After fit, return round(model.score(X_test, y_test), 2)',
+    solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
+    walk: 'score predicts X_test and compares the answers with y_test. Judge a model on rows it did not train on.',
     complexity: 'O(n log n * features)' },
 
   /* ------------------------------------------------------------------ 06 */
-  { topic: 'trees', id: 'trees-06', title: 'min_samples_leaf makes bigger leaves',
-    idea: 'min_samples_leaf=k forbids any leaf with fewer than k training rows. A bigger k gives fewer leaves and a simpler tree.',
-    brief: 'Fit a DecisionTreeClassifier with min_samples_leaf=k and random_state=0 on X and y. Return the number of leaves as an int.',
+  { topic: 'trees', id: 'trees-06', title: 'Overfitting: the train-test gap',
+    idea: 'A full tree scores 1.0 on its training rows but less on new rows. That gap is overfitting.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return train accuracy minus test accuracy, rounded to 2 (float).',
+    fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
+    starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    # score on the training rows, then on the test rows\n    pass\n',
+    setup: DATA,
+    examples: [{ in: 'solution(Xtr, ytr, Xte, yte)', out: '0.12' }],
+    tests: [
+      { call: 'solution(Xtr, ytr, Xte, yte)', expect: '0.12' },
+      { call: 'solution(Xtr, ytr, Xtr, ytr)', expect: '0.0', name: 'testing on the training rows hides the gap' },
+      { call: 'solution(X2tr, y2tr, X2te, y2te)', expect: '0.08', name: 'second data set' },
+      { call: 'solution(Xs, ys, Xs, ys)', expect: '0.0', name: 'tiny data', hidden: true },
+      { call: 'solution(X3tr, y3tr, X3te, y3te)', expect: '0.1', name: 'third data set', hidden: true }
+    ],
+    hint: 'round(model.score(X, y) - model.score(X_test, y_test), 2)',
+    solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return round(model.score(X, y) - model.score(X_test, y_test), 2)\n',
+    walk: 'The tree memorises its training rows, so train accuracy is 1.0. A big gap means it will do worse on new data.',
+    complexity: 'O(n log n * features)' },
+
+  /* ------------------------------------------------------------------ 07 */
+  { topic: 'trees', id: 'trees-07', title: 'min_samples_leaf makes bigger leaves',
+    idea: 'min_samples_leaf=k forbids any leaf with fewer than k rows. A bigger k gives fewer leaves.',
+    brief: 'Fit DecisionTreeClassifier(min_samples_leaf=k, random_state=0) on X, y. Return the number of leaves (int).',
     fn: 'solution', sig: 'def solution(X, y, k)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, k):\n    # DecisionTreeClassifier(min_samples_leaf=..., random_state=0)\n    pass\n',
     setup: DATA,
@@ -149,17 +171,17 @@
       { call: 'solution(X2tr, y2tr, 5)', expect: '10', name: 'second data set', hidden: true },
       { call: 'solution(X2tr, y2tr, 100)', expect: '1', name: 'k bigger than half the rows: no split possible', hidden: true }
     ],
-    hint: 'Pass min_samples_leaf=k, fit, then return int(model.get_n_leaves()).',
+    hint: 'Pass min_samples_leaf=k, then return int(model.get_n_leaves())',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, k):\n    model = DecisionTreeClassifier(min_samples_leaf=k, random_state=0)\n    model.fit(X, y)\n    return int(model.get_n_leaves())\n',
-    walk: 'A split is only allowed if both halves keep at least k rows. With k=1 nothing is forbidden, so the tree has 23 leaves; with k=20 only 8 survive. With k=100 on 150 rows even the first split is impossible, so the tree is one leaf.',
+    walk: 'A split is allowed only if both sides keep at least k rows. If k is over half the rows, no split fits, so there is one leaf.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 07 */
-  { topic: 'trees', id: 'trees-07', title: 'feature_importances_',
-    idea: 'After fit, model.feature_importances_ is an array with one number per feature column. They add up to 1; a bigger number means the tree used that feature more.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return feature_importances_ rounded to 2 places as a NumPy array.',
+  /* ------------------------------------------------------------------ 08 */
+  { topic: 'trees', id: 'trees-08', title: 'feature_importances_',
+    idea: 'model.feature_importances_ has one number per feature. They add up to 1. Bigger means used more.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return feature_importances_ rounded to 2 (array).',
     fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # model.feature_importances_ has one value per column\n    pass\n',
+    starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # your code here\n    pass\n',
     setup: DATA,
     examples: [{ in: 'solution(X, y)', out: 'np.array([0.16, 0.28, 0.05, 0.15, 0.03, 0.32])' }],
     tests: [
@@ -169,17 +191,17 @@
       { call: 'solution(Xs, ys)', expect: 'np.array([1.0])', name: 'a single feature gets everything' },
       { call: 'solution(X2, y2)', expect: 'np.array([0.73, 0.04, 0.04, 0.17, 0.01])', name: 'second data set', hidden: true }
     ],
-    hint: 'After fit, return model.feature_importances_.round(2).',
+    hint: 'After fit, return model.feature_importances_.round(2)',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return model.feature_importances_.round(2)\n',
-    walk: 'Each split makes the leaves purer. A feature\'s importance is its share of all that purity gain. With one feature it gets all the credit, so its importance is 1.0.',
+    walk: 'A feature\'s importance is its share of how much the splits cleaned up the groups. A lone feature gets it all: 1.0.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 08 */
-  { topic: 'trees', id: 'trees-08', title: 'The most important feature',
-    idea: 'np.argmax(arr) gives the position of the biggest value in an array. On feature_importances_ it points at the top feature.',
-    brief: 'Fit a DecisionTreeClassifier(random_state=0) on X and y. Return the index of the most important feature as an int.',
+  /* ------------------------------------------------------------------ 09 */
+  { topic: 'trees', id: 'trees-09', title: 'The most important feature',
+    idea: 'np.argmax(arr) gives the position of the biggest value. On feature_importances_ it finds the top feature.',
+    brief: 'Fit DecisionTreeClassifier(random_state=0) on X, y. Return the index of the most important feature (int).',
     fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # np.argmax(model.feature_importances_)\n    pass\n',
+    starter: 'import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    # fit, then find the biggest importance\n    pass\n',
     setup: DATA,
     examples: [{ in: 'solution(X, y)', out: '5' }],
     tests: [
@@ -189,15 +211,15 @@
       { call: 'solution(X2, y2)', expect: '0', name: 'second data set', hidden: true },
       { call: 'solution(X3, y3)', expect: '3', name: 'third data set', hidden: true }
     ],
-    hint: 'Return int(np.argmax(model.feature_importances_)).',
+    hint: 'int(np.argmax(model.feature_importances_))',
     solution: 'import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y):\n    model = DecisionTreeClassifier(random_state=0)\n    model.fit(X, y)\n    return int(np.argmax(model.feature_importances_))\n',
-    walk: 'argmax returns a position, not a value: column 5 has the biggest share, so the answer is 5. With one feature the only position is 0. Wrap it in int() to return a plain Python int, not a numpy one.',
+    walk: 'argmax returns a position, not a value. Wrap it in int() to get a plain Python int.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 09 */
-  { topic: 'trees', id: 'trees-09', title: 'criterion: gini or entropy',
-    idea: 'criterion is how the tree measures how mixed a group of labels is. The default is "gini"; the other choice is "entropy".',
-    brief: 'Fit a DecisionTreeClassifier with criterion=c and random_state=0 on X and y, where c is "gini" or "entropy". Return its accuracy on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 10 */
+  { topic: 'trees', id: 'trees-10', title: 'criterion: gini or entropy',
+    idea: 'criterion is how the tree measures how mixed a group is: "gini" (the default) or "entropy".',
+    brief: 'Fit DecisionTreeClassifier(criterion=c, random_state=0) on X, y. Return the test accuracy, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test, c)',
     starter: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test, c):\n    # DecisionTreeClassifier(criterion=..., random_state=0)\n    pass\n',
     setup: DATA,
@@ -210,15 +232,15 @@
       { call: 'solution(Xs, ys, Xs, ys, "entropy")', expect: '1.0', name: 'tiny data', hidden: true },
       { call: 'solution(X3tr, y3tr, X3te, y3te, "entropy")', expect: '0.84', name: 'third data set', hidden: true }
     ],
-    hint: 'Pass criterion=c when you make the model, fit, then return round(model.score(X_test, y_test), 2).',
+    hint: 'DecisionTreeClassifier(criterion=c, random_state=0)',
     solution: 'from sklearn.tree import DecisionTreeClassifier\n\ndef solution(X, y, X_test, y_test, c):\n    model = DecisionTreeClassifier(criterion=c, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'Gini and entropy are two formulas for how mixed a group is. The tree picks the split that lowers the chosen measure the most. On the first data set they tie; on the second they pick a different split somewhere and end with different accuracy.',
+    walk: 'The tree picks the split that lowers the chosen measure most. The two often tie, but they can pick different splits.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 10 */
-  { topic: 'trees', id: 'trees-10', title: 'DecisionTreeRegressor',
-    idea: 'DecisionTreeRegressor is the same tree for a number target. Each leaf predicts the mean of the training rows in it.',
-    brief: 'Fit a DecisionTreeRegressor(random_state=0) on X and y. Return its predictions for X_new as a NumPy array of floats.',
+  /* ------------------------------------------------------------------ 11 */
+  { topic: 'trees', id: 'trees-11', title: 'DecisionTreeRegressor',
+    idea: 'DecisionTreeRegressor is the same tree for a number target. Each leaf predicts the mean of its rows.',
+    brief: 'Fit DecisionTreeRegressor(random_state=0) on X, y. Return the predictions for X_new (float array).',
     fn: 'solution', sig: 'def solution(X, y, X_new)',
     starter: 'from sklearn.tree import DecisionTreeRegressor\n\ndef solution(X, y, X_new):\n    # your code here\n    pass\n',
     setup: DATA,
@@ -230,15 +252,15 @@
       { call: 'solution(Xrtr, yrtr, Xrte[:3]).round(1)', expect: 'np.array([80.9, -14.7, -15.1])', name: 'regression set', hidden: true },
       { call: 'solution(Xrtr, yrtr, Xrtr)', expect: 'yrtr', name: 'training rows come back exactly', hidden: true }
     ],
-    hint: 'Same shape as the classifier: make DecisionTreeRegressor(random_state=0), fit, return model.predict(X_new).',
+    hint: 'Same as the classifier: fit, then model.predict(X_new)',
     solution: 'from sklearn.tree import DecisionTreeRegressor\n\ndef solution(X, y, X_new):\n    model = DecisionTreeRegressor(random_state=0)\n    model.fit(X, y)\n    return model.predict(X_new)\n',
-    walk: 'The regression tree splits so the targets inside each leaf are close together, then predicts the leaf mean. Rows 0 and 1 share a leaf with mean 1.0, rows 2 and 3 share one with mean 5.0. A full tree gives each training row its own leaf, so training rows come back exactly.',
+    walk: 'Rows that land in the same leaf get the same number: the leaf mean. Rows far outside the data still land in a leaf.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 11 */
-  { topic: 'trees', id: 'trees-11', title: 'Mean squared error',
-    idea: 'mean_squared_error(y_true, y_pred) from sklearn.metrics averages the squared gaps between truth and prediction. Smaller is better; 0 is perfect.',
-    brief: 'Fit a DecisionTreeRegressor(random_state=0) on X and y. Return the mean squared error of its predictions on X_test against y_test, as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 12 */
+  { topic: 'trees', id: 'trees-12', title: 'Mean squared error',
+    idea: 'mean_squared_error(y_true, y_pred) averages the squared gaps. Smaller is better. 0 is perfect.',
+    brief: 'Fit DecisionTreeRegressor(random_state=0) on X, y. Return the MSE on X_test, y_test, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
     starter: 'from sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_squared_error\n\ndef solution(X, y, X_test, y_test):\n    # pred = model.predict(X_test), then compare pred with y_test\n    pass\n',
     setup: DATA,
@@ -250,15 +272,15 @@
       { call: 'solution(Xs, ys_r, np.array([[2.5]]), np.array([4.0]))', expect: '1.0', name: 'tiny data: leaf mean 5 vs truth 4', hidden: true },
       { call: 'solution(Xr2tr, yr2tr, Xr2te, yr2te)', expect: '750.82', tol: 15, name: 'second regression set', hidden: true }
     ],
-    hint: 'pred = model.predict(X_test); return round(float(mean_squared_error(y_test, pred)), 2).',
+    hint: 'round(float(mean_squared_error(y_test, pred)), 2)',
     solution: 'from sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_squared_error\n\ndef solution(X, y, X_test, y_test):\n    model = DecisionTreeRegressor(random_state=0)\n    model.fit(X, y)\n    pred = model.predict(X_test)\n    return round(float(mean_squared_error(y_test, pred)), 2)\n',
-    walk: 'On the training rows every prediction is exact, so the error is 0.0. On new rows a single tree is a noisy, step-shaped predictor, so the squared error is large. Wrap the metric in float() to return a plain Python number.',
+    walk: 'On training rows a full tree is exact, so the MSE is 0. On new rows its step-shaped guesses miss by more.',
     complexity: 'O(n log n * features)' },
 
-  /* ------------------------------------------------------------------ 12 */
-  { topic: 'trees', id: 'trees-12', title: 'RandomForestClassifier',
-    idea: 'A random forest is many different trees that vote. RandomForestClassifier(n_estimators=100, random_state=0) grows 100 trees, each on a random sample of the rows.',
-    brief: 'Fit a RandomForestClassifier with n_estimators=100 and random_state=0 on X and y. Return its accuracy on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 13 */
+  { topic: 'trees', id: 'trees-13', title: 'RandomForestClassifier',
+    idea: 'A random forest is many trees that vote. RandomForestClassifier grows each tree on a random sample of rows.',
+    brief: 'Fit RandomForestClassifier(n_estimators=100, random_state=0) on X, y. Return the test accuracy, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
     starter: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, X_test, y_test):\n    # your code here\n    pass\n',
     setup: DATA,
@@ -269,15 +291,15 @@
       { call: 'solution(Xs, ys, Xs, ys)', expect: '1.0', name: 'tiny data' },
       { call: 'solution(X2tr, y2tr, X2te, y2te)', expect: '0.96', name: 'second data set', hidden: true }
     ],
-    hint: 'Make it, fit it, return round(model.score(X_test, y_test), 2).',
+    hint: 'Fit, then return round(model.score(X_test, y_test), 2)',
     solution: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, X_test, y_test):\n    model = RandomForestClassifier(n_estimators=100, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'Each tree sees a different random sample of rows and features, so the trees make different mistakes. A majority vote cancels much of that noise. That is why the forest beats the single tree on the test rows.',
+    walk: 'Each tree sees different rows, so the trees make different mistakes. The vote cancels much of that noise.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 13 */
-  { topic: 'trees', id: 'trees-13', title: 'n_estimators: how many trees?',
-    idea: 'n_estimators is the number of trees in the forest. More trees give a steadier vote, but cost more time.',
-    brief: 'Fit a RandomForestClassifier with n_estimators=n and random_state=0 on X and y. Return its accuracy on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 14 */
+  { topic: 'trees', id: 'trees-14', title: 'n_estimators: how many trees?',
+    idea: 'n_estimators is the number of trees in the forest. More trees give a steadier vote, but take longer.',
+    brief: 'Fit RandomForestClassifier(n_estimators=n, random_state=0) on X, y. Return the test accuracy, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test, n)',
     starter: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, X_test, y_test, n):\n    # RandomForestClassifier(n_estimators=..., random_state=0)\n    pass\n',
     setup: DATA,
@@ -289,17 +311,17 @@
       { call: 'solution(X2tr, y2tr, X2te, y2te, 1)', expect: '0.9', name: 'second data set, one tree', hidden: true },
       { call: 'solution(X6tr, y6tr, X6te, y6te, 100)', expect: '0.98', name: 'fourth data set', hidden: true }
     ],
-    hint: 'Pass n_estimators=n when you make the forest; the rest is fit and score.',
+    hint: 'RandomForestClassifier(n_estimators=n, random_state=0)',
     solution: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, X_test, y_test, n):\n    model = RandomForestClassifier(n_estimators=n, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'With n=1 the forest is a single tree, so it is as shaky as a plain tree. With 100 trees the vote averages out the mistakes of any one tree. The gain flattens out after a few hundred, so 100 is a common choice.',
+    walk: 'One tree is shaky. Many trees average out each other\'s mistakes. The gain flattens out, so 100 is a common choice.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 14 */
-  { topic: 'trees', id: 'trees-14', title: 'Forest feature importances',
-    idea: 'A forest also has feature_importances_. It is the average over all its trees, so it is steadier than one tree\'s ranking.',
-    brief: 'Fit a RandomForestClassifier(n_estimators=100, random_state=0) on X and y. Return the index of the most important feature as an int.',
+  /* ------------------------------------------------------------------ 15 */
+  { topic: 'trees', id: 'trees-15', title: 'Forest feature importances',
+    idea: 'A forest also has feature_importances_. It is the mean over all its trees, so it is steadier than one tree.',
+    brief: 'Fit RandomForestClassifier(n_estimators=100, random_state=0) on X, y. Return the index of the top feature (int).',
     fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y):\n    # np.argmax(model.feature_importances_)\n    pass\n',
+    starter: 'import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y):\n    # the same argmax as for one tree\n    pass\n',
     setup: DATA,
     examples: [{ in: 'solution(X, y)', out: '5' }],
     tests: [
@@ -308,15 +330,15 @@
       { call: 'solution(X2, y2)', expect: '0', name: 'second data set', hidden: true },
       { call: 'solution(X3, y3)', expect: '3', name: 'third data set', hidden: true }
     ],
-    hint: 'Fit the forest, then return int(np.argmax(model.feature_importances_)).',
+    hint: 'int(np.argmax(model.feature_importances_))',
     solution: 'import numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y):\n    model = RandomForestClassifier(n_estimators=100, random_state=0)\n    model.fit(X, y)\n    return int(np.argmax(model.feature_importances_))\n',
-    walk: 'Every tree computes its own importances and the forest reports their mean. Column 5 still wins, as it did for the single tree. Wrap np.argmax in int() to return a Python int.',
+    walk: 'Each tree ranks the features and the forest takes the mean. One odd tree cannot change the ranking much.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 15 */
-  { topic: 'trees', id: 'trees-15', title: 'oob_score: a free test set',
-    idea: 'Each tree skips about a third of the rows while it learns. oob_score=True scores every row with only the trees that never saw it, stored in model.oob_score_.',
-    brief: 'Fit a RandomForestClassifier with n_estimators=100, oob_score=True and random_state=0 on X and y. Return model.oob_score_ as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 16 */
+  { topic: 'trees', id: 'trees-16', title: 'oob_score: a free test set',
+    idea: 'Each tree skips some rows. oob_score=True scores each row with trees that never saw it, in model.oob_score_.',
+    brief: 'Fit RandomForestClassifier(n_estimators=100, oob_score=True, random_state=0) on X, y. Return oob_score_ rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y)',
     starter: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y):\n    # RandomForestClassifier(n_estimators=100, oob_score=True, random_state=0)\n    pass\n',
     setup: DATA,
@@ -327,15 +349,15 @@
       { call: 'solution(X2tr, y2tr)', expect: '0.87', name: 'second data set', hidden: true },
       { call: 'solution(X3, y3)', expect: '0.92', name: 'third data set', hidden: true }
     ],
-    hint: 'Add oob_score=True when you make the forest; after fit the number is model.oob_score_.',
+    hint: 'After fit, return round(float(model.oob_score_), 2)',
     solution: 'from sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y):\n    model = RandomForestClassifier(n_estimators=100, oob_score=True, random_state=0)\n    model.fit(X, y)\n    return round(float(model.oob_score_), 2)\n',
-    walk: 'For each row the forest asks only the trees that never trained on it, so the guess is a real out-of-sample guess. The result, 0.88, is close to the true test accuracy of 0.91 and far below the training accuracy of 1.0. You get a validation number without a separate split.',
+    walk: 'Each row is judged only by trees that did not train on it. So you get a fair score without a separate test split.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 16 */
-  { topic: 'trees', id: 'trees-16', title: 'RandomForestRegressor',
-    idea: 'RandomForestRegressor is the forest for a number target: it averages the predictions of its trees. Its .score gives R squared, where 1.0 is perfect.',
-    brief: 'Fit a RandomForestRegressor with n_estimators=100 and random_state=0 on X and y. Return its R squared on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 17 */
+  { topic: 'trees', id: 'trees-17', title: 'RandomForestRegressor',
+    idea: 'RandomForestRegressor averages the numbers from its trees. Its score is R squared, where 1.0 is perfect.',
+    brief: 'Fit RandomForestRegressor(n_estimators=100, random_state=0) on X, y. Return R squared on X_test, y_test, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
     starter: 'from sklearn.ensemble import RandomForestRegressor\n\ndef solution(X, y, X_test, y_test):\n    # .score on a regressor is R squared\n    pass\n',
     setup: DATA,
@@ -346,15 +368,15 @@
       { call: 'solution(Xrtr, yrtr, Xrte, yrte) <= 1.0', expect: 'True', name: 'R squared never exceeds 1' },
       { call: 'solution(Xr2tr, yr2tr, Xr2te, yr2te)', expect: '0.9', name: 'second regression set', hidden: true }
     ],
-    hint: 'Same pattern as the classifier: fit, then return round(model.score(X_test, y_test), 2).',
+    hint: 'Fit, then return round(model.score(X_test, y_test), 2)',
     solution: 'from sklearn.ensemble import RandomForestRegressor\n\ndef solution(X, y, X_test, y_test):\n    model = RandomForestRegressor(n_estimators=100, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'Averaging 100 step-shaped tree predictions gives a much smoother curve. The forest explains 89 percent of the variance in the test targets where one tree managed 74. score means accuracy for classifiers and R squared for regressors.',
+    walk: 'Averaging many step-shaped trees gives a smoother curve. score means accuracy for classifiers, R squared for regressors.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 17 */
-  { topic: 'trees', id: 'trees-17', title: 'GradientBoostingClassifier',
-    idea: 'Boosting grows small trees one after another, each fixing the mistakes of the ones before. GradientBoostingClassifier(n_estimators=n, random_state=0) grows n such trees.',
-    brief: 'Fit a GradientBoostingClassifier with n_estimators=n and random_state=0 on X and y. Return its accuracy on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 18 */
+  { topic: 'trees', id: 'trees-18', title: 'GradientBoostingClassifier',
+    idea: 'Boosting grows small trees one after another. Each new tree fixes the mistakes of the ones before.',
+    brief: 'Fit GradientBoostingClassifier(n_estimators=n, random_state=0) on X, y. Return the test accuracy, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test, n)',
     starter: 'from sklearn.ensemble import GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test, n):\n    # GradientBoostingClassifier(n_estimators=..., random_state=0)\n    pass\n',
     setup: DATA,
@@ -366,15 +388,15 @@
       { call: 'solution(X2tr, y2tr, X2te, y2te, 50)', expect: '0.92', name: 'second data set', hidden: true },
       { call: 'solution(X3tr, y3tr, X3te, y3te, 100)', expect: '0.86', name: 'third data set', hidden: true }
     ],
-    hint: 'Pass n_estimators=n when you make the model; the rest is fit and score.',
+    hint: 'GradientBoostingClassifier(n_estimators=n, random_state=0)',
     solution: 'from sklearn.ensemble import GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test, n):\n    model = GradientBoostingClassifier(n_estimators=n, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'A forest grows deep trees side by side and averages them. Boosting grows shallow trees in a line, each fitted to what is still wrong. After only 10 trees the model has not moved far enough, so it underfits.',
+    walk: 'A forest averages deep trees side by side. Boosting adds shallow trees in a line. With too few trees it underfits.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 18 */
-  { topic: 'trees', id: 'trees-18', title: 'learning_rate: how big a step',
-    idea: 'learning_rate scales how much each new boosting tree is allowed to change the answer. Small steps are safer but need more trees.',
-    brief: 'Fit a GradientBoostingClassifier with learning_rate=lr, n_estimators=100 and random_state=0 on X and y. Return its accuracy on X_test and y_test as a float rounded to 2 places.',
+  /* ------------------------------------------------------------------ 19 */
+  { topic: 'trees', id: 'trees-19', title: 'learning_rate: how big a step',
+    idea: 'learning_rate shrinks how much each boosting tree can change the answer. Small steps need more trees.',
+    brief: 'Fit GradientBoostingClassifier(learning_rate=lr, n_estimators=100, random_state=0). Return test accuracy, rounded to 2 (float).',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test, lr)',
     starter: 'from sklearn.ensemble import GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test, lr):\n    # GradientBoostingClassifier(learning_rate=..., n_estimators=100, random_state=0)\n    pass\n',
     setup: DATA,
@@ -386,17 +408,17 @@
       { call: 'solution(X2tr, y2tr, X2te, y2te, 0.05)', expect: '0.92', name: 'second data set', hidden: true },
       { call: 'solution(X2tr, y2tr, X2te, y2te, 1.0)', expect: '0.96', name: 'second data set, big steps', hidden: true }
     ],
-    hint: 'Pass learning_rate=lr and n_estimators=100 when you make the model; the rest is fit and score.',
+    hint: 'Pass learning_rate=lr and n_estimators=100',
     solution: 'from sklearn.ensemble import GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test, lr):\n    model = GradientBoostingClassifier(learning_rate=lr, n_estimators=100, random_state=0)\n    model.fit(X, y)\n    return round(model.score(X_test, y_test), 2)\n',
-    walk: 'Each new tree adds a correction, and learning_rate shrinks that correction. At 0.01 with only 100 trees the model has barely moved, so it scores like 10 trees did. The two knobs trade off, so tune them together.',
+    walk: 'Tiny steps with few trees barely move, so the model underfits. Tune learning_rate and n_estimators together.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 19 */
-  { topic: 'trees', id: 'trees-19', title: 'Tree vs forest vs boosting',
-    idea: 'Every model has the same fit and score, so you can keep several in a dict and loop over them. max(scores, key=scores.get) returns the key with the biggest value.',
-    brief: 'Fit three models on X and y, all with random_state=0: DecisionTreeClassifier, RandomForestClassifier(n_estimators=50) and GradientBoostingClassifier(n_estimators=50). Score each on X_test and y_test. Return the name of the best as a string, "tree", "forest" or "boosting"; on a tie return the one that comes first in that order.',
+  /* ------------------------------------------------------------------ 20 */
+  { topic: 'trees', id: 'trees-20', title: 'Tree vs forest vs boosting',
+    idea: 'All models share fit and score, so you can loop over a dict of them. max(d, key=d.get) gives the best key.',
+    brief: 'Fit the three models in the starter on X, y and score each on the test pair. Return the best name (str). On a tie, the first wins.',
     fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
-    starter: 'from sklearn.tree import DecisionTreeClassifier\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test):\n    # a dict of name -> model, then loop\n    pass\n',
+    starter: 'from sklearn.tree import DecisionTreeClassifier\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test):\n    # in this order, all with random_state=0:\n    # "tree": DecisionTreeClassifier\n    # "forest": RandomForestClassifier(n_estimators=50)\n    # "boosting": GradientBoostingClassifier(n_estimators=50)\n    pass\n',
     setup: DATA,
     examples: [{ in: 'solution(Xtr, ytr, Xte, yte)', out: '"boosting"' }],
     tests: [
@@ -406,17 +428,17 @@
       { call: 'solution(Xs, ys, Xs, ys)', expect: '"tree"', name: 'all tie at 1.0: first in order wins' },
       { call: 'solution(X6tr, y6tr, X6te, y6te)', expect: '"forest"', name: 'forest and boosting tie: forest comes first', hidden: true }
     ],
-    hint: 'Build scores = {name: accuracy} in the order tree, forest, boosting, then return max(scores, key=scores.get).',
+    hint: 'scores[name] = model.score(X_test, y_test), then max(scores, key=scores.get)',
     solution: 'from sklearn.tree import DecisionTreeClassifier\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\n\ndef solution(X, y, X_test, y_test):\n    models = {\n        "tree": DecisionTreeClassifier(random_state=0),\n        "forest": RandomForestClassifier(n_estimators=50, random_state=0),\n        "boosting": GradientBoostingClassifier(n_estimators=50, random_state=0),\n    }\n    scores = {}\n    for name, model in models.items():\n        model.fit(X, y)\n        scores[name] = model.score(X_test, y_test)\n    return max(scores, key=scores.get)\n',
-    walk: 'Because every model has fit and score, the comparison is a plain loop over a dict. max with key=scores.get returns the key with the highest value and keeps the first one on a tie. Ensembles usually beat a single tree, but on the third data set the plain tree wins, so measure rather than assume.',
+    walk: 'max with key=scores.get returns the key with the top value, and the first one on a tie. Ensembles do not always win, so measure.',
     complexity: 'O(trees * n log n * features)' },
 
-  /* ------------------------------------------------------------------ 20 */
-  { topic: 'trees', id: 'trees-20', title: 'Capstone: an importance table',
-    idea: 'Put a forest\'s feature_importances_ next to the feature names in a DataFrame and sort it. This is the table you show someone who asks what the model looks at.',
-    brief: 'Fit a RandomForestClassifier(n_estimators=100, random_state=0) on X and y; names holds one feature name per column of X. Return a DataFrame with columns feature and importance, where importance is feature_importances_ rounded to 3 places. Sort by importance, biggest first, and reset the index to 0, 1, 2, ...',
+  /* ------------------------------------------------------------------ 21 */
+  { topic: 'trees', id: 'trees-21', title: 'Capstone: an importance table',
+    idea: 'Pair a forest\'s feature_importances_ with the feature names in a DataFrame, biggest first.',
+    brief: 'Fit RandomForestClassifier(n_estimators=100, random_state=0). Return a DataFrame of feature and importance (3 dp), biggest first, index reset.',
     fn: 'solution', sig: 'def solution(X, y, names)',
-    starter: 'import pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, names):\n    # DataFrame -> sort_values(ascending=False) -> reset_index(drop=True)\n    pass\n',
+    starter: 'import pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, names):\n    # names: one feature name per column of X\n    # columns: feature, importance\n    pass\n',
     setup: DATA + '\n' +
       'names = ["f0", "f1", "f2", "f3", "f4", "f5"]\n' +
       'names2 = ["a", "b", "c", "d", "e"]\n' +
@@ -429,9 +451,9 @@
       { call: 'solution(Xs, ys, ["only"])', expect: 'pd.DataFrame({"feature": ["only"], "importance": [1.0]})', name: 'a single feature' },
       { call: 'solution(X2, y2, names2)', expect: 'exp20b', name: 'second data set', hidden: true }
     ],
-    hint: 'Build pd.DataFrame({"feature": names, "importance": model.feature_importances_.round(3)}), then sort_values("importance", ascending=False).reset_index(drop=True).',
+    hint: 'sort_values("importance", ascending=False).reset_index(drop=True)',
     solution: 'import pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef solution(X, y, names):\n    model = RandomForestClassifier(n_estimators=100, random_state=0)\n    model.fit(X, y)\n    df = pd.DataFrame({"feature": names, "importance": model.feature_importances_.round(3)})\n    df = df.sort_values("importance", ascending=False)\n    return df.reset_index(drop=True)\n',
-    walk: 'feature_importances_ lines up with the columns of X, so pairing it with names in a DataFrame labels every number. sort_values with ascending=False puts the biggest share on top, and reset_index(drop=True) renumbers the rows 0, 1, 2. Round before sorting so the table shows the numbers it was ordered by.',
+    walk: 'feature_importances_ lines up with the columns of X, so pairing it with names labels each number. Round before you sort.',
     complexity: 'O(trees * n log n * features)',
     capstone: true }
 
