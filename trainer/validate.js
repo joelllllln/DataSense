@@ -61,6 +61,20 @@ for (const f of files) {
     if (/[^\x00-\x7F]/.test(t.solution || '') || /[^\x00-\x7F]/.test(t.starter || '')) warn(id, 'non-ASCII in code');
     // Short text: one idea, one ask. Limits in characters.
     [['title', 45], ['idea', 140], ['brief', 160], ['hint', 90], ['walk', 170]].forEach(([k, n]) => { if ((t[k] || '').length > n) warn(id, k + ' is long (' + t[k].length + ' chars, aim for ' + n + ' or fewer)'); });
+    if (CFG.pureLibrary) {
+      // Library-only lessons: the learner writes scikit-learn lines, nothing else.
+      const body = (t.solution || '').split('\n').filter(l => l.trim() && !/^\s*(from |import |def |#)/.test(l));
+      const BAN = /\bnp\.|\bpd\.|import numpy|import pandas|\bround\(|\bfloat\(|\bint\(|\bstr\(|\blist\(|\blen\(|\.reshape|\.tolist|\.round\(|\.astype|\.values\b|\.mean\(|\.sum\(|\bfor\b|\bwhile\b|\blambda\b|\bif\b|\[\s*:/;
+      body.forEach(l => { if (BAN.test(l)) bad(id, 'solution must be scikit-learn only (no numpy/pandas/rounding/loops/indexing): ' + l.trim()); });
+      if (body.length > 5) warn(id, 'solution has ' + body.length + ' lines (aim for 1-3 new lines)');
+      if (BAN.test((t.starter || '').replace(/^\s*#.*$/gm, ''))) bad(id, 'starter must be scikit-learn only');
+      const shown = (t.examples || []).map(e => [e.in, e.out]).concat((t.tests || []).filter(c => !c.hidden).map(c => [c.call, c.expect]));
+      shown.forEach(([a, b]) => {
+        if (/\bnp\.|\bpd\.|\.reshape|\.round\(/.test(a + ' ' + b)) bad(id, 'shown example/test must not use numpy or pandas: ' + a + ' -> ' + b);
+        if (String(a).length > 45) warn(id, 'shown call is long: ' + a);
+        if (String(b).length > 45) warn(id, 'shown expected value is long: ' + b);
+      });
+    }
     if (problems > before) return;   // shape problems in this lesson: skip running it, but keep checking the rest
     const opts = { unordered: !!t.unordered, tol: t.tol || 1e-6, budget: t.budget || CFG.budget || 10, setup: (CFG.preimport ? CFG.preimport + '\n' : '') + (t.setup || '') };
     const t0 = Date.now();

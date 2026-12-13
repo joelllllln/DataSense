@@ -1,6 +1,6 @@
 /* scikit-learn Trainer — app configuration (read by ../trainer/engine.js). */
 window.TRAINER = {
-  id: 'sklearn', name: 'scikit-learn Trainer', short: 'scikit-learn', needs: ['scikit-learn', 'pandas'], bigInputs: false, examMinutes: 45, budget: 25,
+  id: 'sklearn', name: 'scikit-learn Trainer', short: 'scikit-learn', needs: ['scikit-learn', 'pandas'], bigInputs: false, pureLibrary: true, examMinutes: 45, budget: 25,
   preimport: 'import numpy as np\nimport pandas as pd\nimport sklearn\nfrom sklearn import linear_model, tree, ensemble, neighbors, svm, naive_bayes, preprocessing, pipeline, compose, impute, model_selection, metrics, cluster, decomposition',
   intro: 'Start at zero: one tiny scikit-learn idea per lesson, in order, from making a model object to a full pipeline with cross-validation. Works offline once the packages have downloaded (about 40 MB, one time).',
   topics: [

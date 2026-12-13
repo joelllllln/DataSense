@@ -105,3 +105,47 @@ tuple/dict of separate results, split it into two lessons. Keep the words few (v
   float64 everywhere, so `str(A.dtype) == 'float64'` is fine.
 - `np.arange`, `np.zeros` etc. follow the same rule. **Sums and products of big default-int arrays overflow in the browser** (int32 accumulator): any test whose expected value is above about 2 billion must build the array with `dtype=np.int64` or sum with `.sum(dtype=np.int64)`, in both `call` and `expect`.
 - pandas integer columns: compare values, not dtype strings; `check_dtype=False` is already on for frames.
+
+## scikit-learn app: library-only lessons (`pureLibrary: true`)
+
+The scikit-learn app teaches **the library**, one small step per lesson: make a model, fit it, `.predict`,
+save the result in a variable, read `coef_`, pass `n_neighbors=3`… It is NOT a NumPy, pandas or data-cleaning course.
+
+- **One small library point per lesson**: one class, one method, one attribute, one parameter or one function.
+  The title names it ("Guess with predict", "n_neighbors", "coef_ is the slope").
+- **The learner writes 1-3 lines, all scikit-learn.** No `np.`/`pd.`, no reshape, indexing, rounding, `float()`,
+  `int()`, `len()`, loops, `if`, list/dict building beyond a parameter grid. The validator rejects these in solutions.
+- **The starter already holds the earlier steps.** The learner adds only the new line, guided by a comment:
+  `model = LinearRegression()` is given, `# fit the model on X and y` marks the gap, `return model` is given.
+  Fitted models can come in as arguments (built in `setup`), so a predict lesson is just `preds = model.predict(X_new)`.
+- **Ask for a named variable** in the brief ("save it in a variable called preds") and return it.
+- **Data is ready-made** in `setup` (hidden from the learner). Shown examples and shown tests only use short
+  names (`solution(X, y)`, `solution(MODEL, X_new)`) and short expected values (`[10.0, 20.0]`, `0.95`,
+  `LinearRegression()`). Never `np.array(...)` in anything the learner sees. Hidden tests may use other data and
+  values computed in `setup` with the same library call.
+- **Tests do any rounding/measuring**, not the learner: return the raw result; floats compare with tolerance; a
+  test may call `len(...)`, `.mean()` or `[:, 1]` on what was returned.
+- A model compares to its printed form: `expect: 'LinearRegression()'` or `'KNeighborsClassifier(n_neighbors=3)'`
+  passes when the returned model prints the same (import the class in `setup` so the name exists).
+- Text: idea ~80 chars, brief ~100, hint = the line itself (~50), walk ~100. complexity: `'n/a'` is fine.
+
+Example lesson:
+
+```js
+{ topic: 'zero', id: 'zero-03', title: 'Guess with predict',
+  idea: 'model.predict(X_new) gives one guess for each row of X_new.',
+  brief: 'model is already fitted. Predict X_new and save it in a variable called preds. Return preds.',
+  fn: 'solution', sig: 'def solution(model, X_new)',
+  starter: 'def solution(model, X_new):\n    # preds = ...\n    return preds\n',
+  setup: DATA,   // builds X, y, X_new, MODEL = LinearRegression().fit(X, y), ...
+  examples: [{ in: 'solution(MODEL, X_new)', out: '[10.0, 20.0]' }],
+  tests: [
+    { call: 'solution(MODEL, X_new)', expect: '[10.0, 20.0]' },
+    { call: 'solution(MODEL, X)', expect: '[2.0, 4.0, 6.0, 8.0]', name: 'the training rows' },
+    { call: 'solution(MODEL2, X2[:3])', expect: 'MODEL2.predict(X2[:3])', name: 'other model', hidden: true },
+    { call: 'len(solution(MODEL2, X2))', expect: '50', name: 'one guess per row', hidden: true } ],
+  hint: 'preds = model.predict(X_new)',
+  solution: 'def solution(model, X_new):\n    preds = model.predict(X_new)\n    return preds\n',
+  walk: 'predict uses what fit learned. It gives back one number per row.',
+  complexity: 'n/a' }
+```
