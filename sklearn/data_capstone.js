@@ -1,500 +1,368 @@
-/* scikit-learn Trainer - topic "capstone": one customer-churn mini-project, one small step per lesson (23 lessons). */
+/* scikit-learn Trainer — topic "capstone": Put it together (16 lessons). Short end-to-end flows; each lesson adds one new combination of known library lines. */
 (function () {
   window.LESSONS = window.LESSONS || [];
 
-  /* Shared setup pieces. Every lesson works on the same synthetic churn frame. */
-  var S_DF = [
-    'from sklearn.model_selection import train_test_split',
-    'rng = np.random.default_rng(0)',
-    'n = 150',
-    'age = rng.integers(18, 70, size=n)',
-    'tenure = rng.integers(1, 72, size=n)',
-    'spend = rng.normal(60, 20, size=n).clip(10, 150).round(2)',
-    'plan = rng.choice(["basic", "plus", "pro"], size=n, p=[0.5, 0.3, 0.2])',
-    'calls = rng.poisson(1.5, size=n)',
-    'score = 0.2 - 0.1 * tenure + 1.2 * calls + 0.04 * (spend - 60) + np.where(plan == "basic", 1.2, 0.0) - np.where(plan == "pro", 1.2, 0.0)',
-    'churned = (rng.random(n) < 1 / (1 + np.exp(-score))).astype(int)',
-    'df = pd.DataFrame({"age": age, "tenure_months": tenure, "monthly_spend": spend, "plan": plan, "support_calls": calls, "churned": churned})',
-    'df.index = pd.RangeIndex(1000, 1000 + n, name="customer_id")',
-    'X = df.drop(columns="churned")',
-    'y = df["churned"]'
-  ].join('\n');
-  var S_SPLIT = [
-    'X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)',
-    'X_tr2, X_te2, y_tr2, y_te2 = train_test_split(X, y, test_size=0.25, random_state=1, stratify=y)'
-  ].join('\n');
-  var S_PREP = [
-    'from sklearn.compose import ColumnTransformer',
-    'from sklearn.preprocessing import StandardScaler, OneHotEncoder',
-    'from sklearn.pipeline import Pipeline',
-    'NUM_COLS = ["age", "tenure_months", "monthly_spend", "support_calls"]',
-    'CAT_COLS = ["plan"]',
-    'def make_prep():',
-    '    return ColumnTransformer([("num", StandardScaler(), NUM_COLS), ("cat", OneHotEncoder(handle_unknown="ignore"), CAT_COLS)], verbose_feature_names_out=False)',
-    'def make_pipe(model):',
-    '    return Pipeline([("prep", make_prep()), ("model", model)])'
-  ].join('\n');
-  var S_MODELS = [
-    'from sklearn.linear_model import LogisticRegression',
-    'from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier',
-    'from sklearn.tree import DecisionTreeClassifier'
-  ].join('\n');
-  var S_LOGREG = [
-    'LOGREG = make_pipe(LogisticRegression(max_iter=1000)).fit(X_train, y_train)',
-    'LOGREG2 = make_pipe(LogisticRegression(max_iter=1000)).fit(X_tr2, y_tr2)'
-  ].join('\n');
-  var S_FIT = [
-    'TUNED = make_pipe(RandomForestClassifier(n_estimators=50, max_depth=6, random_state=0)).fit(X_train, y_train)',
-    'TUNED2 = make_pipe(RandomForestClassifier(n_estimators=50, max_depth=6, random_state=0)).fit(X_tr2, y_tr2)',
-    'BOOST = make_pipe(GradientBoostingClassifier(random_state=0)).fit(X_train, y_train)',
-    'TREE = make_pipe(DecisionTreeClassifier(max_depth=3, random_state=0)).fit(X_train, y_train)',
-    'BASIC = X["plan"] == "basic"',
-    'ONEPLAN = make_pipe(LogisticRegression(max_iter=1000)).fit(X[BASIC], y[BASIC])'
-  ].join('\n');
-  var BASE = S_DF + '\n' + S_SPLIT;
-  var PREP = BASE + '\n' + S_PREP;
-  var MODELS = PREP + '\n' + S_MODELS;
-  var LOGSET = MODELS + '\n' + S_LOGREG;
-  var FULL = LOGSET + '\n' + S_FIT;
+  /* Data is built here and hidden from the learner. */
+  var BASE = [
+    'from sklearn.datasets import make_classification, make_regression, make_blobs',
+    'from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV',
+    'from sklearn.linear_model import LogisticRegression, LinearRegression',
+    'from sklearn.neighbors import KNeighborsClassifier',
+    'from sklearn.tree import DecisionTreeClassifier',
+    'from sklearn.pipeline import make_pipeline',
+    'from sklearn.preprocessing import StandardScaler',
+    'from sklearn.decomposition import PCA',
+    'from sklearn.cluster import KMeans',
+    'from sklearn.metrics import accuracy_score, f1_score, root_mean_squared_error',
+    'def _cls(seed, sizes=(1, 100, 0.01, 10)):',
+    '    X, y = make_classification(n_samples=200, n_features=4, n_informative=2, n_redundant=0, random_state=seed)',
+    '    return X * np.array(sizes), y',
+    'def _split(X, y):',
+    '    return train_test_split(X, y, random_state=0)',
+    'def _pipe(model=None):',
+    '    return make_pipeline(StandardScaler(), model if model is not None else LogisticRegression())'
+  ].join('\n') + '\n';
+  /* Columns of very different sizes, so scaling matters. */
+  var CLS = BASE + 'X, y = _cls(3)\nX2, y2 = _cls(2)\nX3, y3 = _cls(4)\n';
+  /* Same rows without the size change: a plain model does well. */
+  var PLAIN = BASE + 'X, y = _cls(3, (1, 1, 1, 1))\nX2, y2 = _cls(2, (1, 1, 1, 1))\nX3, y3 = _cls(4, (1, 1, 1, 1))\n';
+  var SPLITS = [
+    'X_train, X_test, y_train, y_test = _split(X, y)',
+    'A_train, A_test, b_train, b_test = _split(X2, y2)',
+    'C_train, C_test, d_train, d_test = _split(X3, y3)'
+  ].join('\n') + '\n';
+  /* Class 1 is rare (about 15% of rows). */
+  var IMB = BASE + [
+    'def _imb(seed):',
+    '    X, y = make_classification(n_samples=300, n_features=4, n_informative=2, n_redundant=0, weights=[0.85], random_state=seed)',
+    '    return X * np.array([1, 100, 0.01, 10]), y',
+    'X, y = _imb(1)\nX2, y2 = _imb(2)\nX3, y3 = _imb(4)'
+  ].join('\n') + '\n';
+  var REG = BASE + [
+    'def _reg(seed):',
+    '    return make_regression(n_samples=200, n_features=3, noise=10, random_state=seed)',
+    'X, y = _reg(0)\nX2, y2 = _reg(1)\nX3, y3 = _reg(2)'
+  ].join('\n') + '\n';
+  /* 6 columns, 2 informative and 3 copies mixed from them: PCA can squeeze them. */
+  var RED = BASE + [
+    'def _red(seed):',
+    '    X, y = make_classification(n_samples=200, n_features=6, n_informative=2, n_redundant=3, random_state=seed)',
+    '    return X * np.array([1, 10, 100, 1, 0.1, 1]), y',
+    'X, y = _red(0)\nX2, y2 = _red(1)\nX3, y3 = _red(2)'
+  ].join('\n') + '\n';
+  var CLU = BASE + [
+    'S = np.array([[1, 1], [2, 1], [1, 5], [2, 5], [9, 9], [10, 9]])',
+    'X, _ = make_blobs(n_samples=150, centers=3, n_features=4, random_state=0)',
+    'X = X * np.array([1, 1, 10, 100])',
+    'X2, _ = make_blobs(n_samples=120, centers=4, n_features=3, random_state=1)',
+    'X2 = X2 * np.array([1, 10, 100])',
+    'def _clu(X):',
+    '    return make_pipeline(StandardScaler(), PCA(n_components=2), KMeans(n_clusters=3, n_init=10, random_state=0)).fit_predict(X)',
+    'LC = _clu(X)\nLC2 = _clu(X2)'
+  ].join('\n') + '\n';
+
+  var I_SPLIT = 'from sklearn.model_selection import train_test_split\n';
+  var I_LR = 'from sklearn.linear_model import LogisticRegression\n';
+  var I_PIPE = 'from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n';
+  var I_CV = 'from sklearn.model_selection import cross_val_score\n';
+  var I_GRID = 'from sklearn.model_selection import GridSearchCV\n';
   var SIG4 = 'def solution(X_train, X_test, y_train, y_test)';
-  var NAMES7 = '["age", "tenure_months", "monthly_spend", "support_calls", "plan_basic", "plan_plus", "plan_pro"]';
-  var NUMLINE = '    num_cols = ["age", "tenure_months", "monthly_spend", "support_calls"]\n';
-  var MODELDICT = '    models = {\n        "logreg": LogisticRegression(max_iter=1000),\n        "forest": RandomForestClassifier(n_estimators=50, random_state=0),\n        "boosting": GradientBoostingClassifier(random_state=0),\n    }\n';
-  var IMP3 = 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier\nfrom sklearn.metrics import roc_auc_score\n';
+  var CALL4 = 'solution(X_train, X_test, y_train, y_test)';
+  var CALL4A = 'solution(A_train, A_test, b_train, b_test)';
+  var CALL4C = 'solution(C_train, C_test, d_train, d_test)';
+  var SPLIT_LINE = '    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\n';
+  var PIPE_LINE = '    model = make_pipeline(StandardScaler(), LogisticRegression())\n';
+  var GRID_LINE = '    grid = GridSearchCV(model, {"logisticregression__C": [0.1, 1, 10]}, cv=5)\n';
 
   window.LESSONS.push(
 
-  { topic: 'capstone', id: 'capstone-01', title: 'Drop the target to get X',
-    idea: 'df.drop(columns="churned") returns every other column. That frame is X, the features.',
-    brief: 'Drop the churned column from df to get X. Return X.shape (tuple).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import pandas as pd\n\ndef solution(df):\n    # your code here\n    pass\n',
-    setup: S_DF,
-    examples: [{ in: 'solution(df)', out: '(150, 5)' }],
+  { topic: 'capstone', id: 'capstone-01', title: 'Split, fit, score',
+    idea: 'A whole flow: split the data, make a model, fit it on train, score it on test.',
+    brief: 'The split is done. Make a LogisticRegression, fit it on the train part, score it on the test part. Return score.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_SPLIT + I_LR + '\ndef solution(X, y):\n' + SPLIT_LINE + '    # model = ...\n    # fit model on the train part\n    # score = ... (on the test part)\n    return score\n',
+    setup: PLAIN + 'def _flow(X, y):\n    a, b, c, d = _split(X, y)\n    return LogisticRegression().fit(a, c).score(b, d)\nE2 = _flow(X2, y2)\nE3 = _flow(X3, y3)\n',
+    examples: [{ in: 'solution(X, y)', out: '0.96' }],
     tests: [
-      { call: 'solution(df)', expect: '(150, 5)' },
-      { call: 'solution(df.head(10))', expect: '(10, 5)', name: 'first 10 customers' },
-      { call: 'solution(df[df["churned"] == 0])', expect: '(105, 5)', name: 'no churners' },
-      { call: 'solution(df.iloc[:50])', expect: '(50, 5)', name: 'first 50 customers', hidden: true }
+      { call: 'solution(X, y)', expect: '0.96' },
+      { call: 'solution(X, y) > 0.5', expect: 'True', name: 'better than guessing' },
+      { call: 'solution(X2, y2)', expect: 'E2', name: 'other data', hidden: true },
+      { call: 'solution(X3, y3)', expect: 'E3', name: 'more data', hidden: true }
     ],
-    hint: 'df.drop(columns="churned").shape',
-    solution: 'import pandas as pd\n\ndef solution(df):\n    X = df.drop(columns="churned")\n    return X.shape\n',
-    walk: 'drop gives a new frame without churned. The row count does not change. X is what the model learns from.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'score = model.score(X_test, y_test)',
+    solution: I_SPLIT + I_LR + '\ndef solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression()\n    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    walk: 'Fit only on the train part. The test rows are new to the model, so their score is fair.',
+    complexity: 'n/a' },
 
-  { topic: 'capstone', id: 'capstone-02', title: 'The target y and the churn rate',
-    idea: 'y = df["churned"] is a Series of 0 and 1. The mean of a 0/1 column is the share of ones.',
-    brief: 'Take the churned column of df as y. Return y.mean() rounded to 2 (float). This is the churn rate.',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import pandas as pd\n\ndef solution(df):\n    # your code here\n    pass\n',
-    setup: S_DF,
-    examples: [{ in: 'solution(df)', out: '0.3' }],
-    tests: [
-      { call: 'solution(df)', expect: '0.3' },
-      { call: 'solution(df.head(10))', expect: '0.3', name: 'first 10 customers' },
-      { call: 'solution(df[df["churned"] == 0])', expect: '0.0', name: 'no churners' },
-      { call: 'solution(df.iloc[:50])', expect: '0.28', name: 'first 50 customers', hidden: true }
-    ],
-    hint: 'round(float(df["churned"].mean()), 2)',
-    walk: 'Each 1 is a customer who left. About 30% churned, so the classes are unbalanced. This matters later.',
-    solution: 'import pandas as pd\n\ndef solution(df):\n    y = df["churned"]\n    return round(float(y.mean()), 2)\n',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-03', title: 'A train/test split',
-    idea: 'train_test_split(X, y, test_size=0.25, random_state=0) cuts X and y into a train part and a test part.',
-    brief: 'Make X and y from df. Split them with test_size=0.25 and random_state=0. Return the number of test rows (int).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n\ndef solution(df):\n    # X = df.drop(columns="churned"); y = df["churned"]\n    # your code here\n    pass\n',
-    setup: S_DF,
-    examples: [{ in: 'solution(df)', out: '38' }],
-    tests: [
-      { call: 'solution(df)', expect: '38' },
-      { call: 'solution(df.head(40))', expect: '10', name: 'small frame' },
-      { call: 'solution(df.iloc[:50])', expect: '13', name: 'a quarter, rounded up' },
-      { call: 'solution(df.iloc[50:])', expect: '25', name: 'last 100 customers', hidden: true },
-      { call: 'type(solution(df)) is int', expect: 'True', name: 'returns a Python int', hidden: true }
-    ],
-    hint: 'X_train, X_test, y_train, y_test = train_test_split(...)',
-    solution: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n\ndef solution(df):\n    X = df.drop(columns="churned")\n    y = df["churned"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\n    return len(X_test)\n',
-    walk: 'test_size=0.25 puts a quarter of the rows in test, rounded up. random_state=0 gives the same split every run.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-04', title: 'Stratify the split by y',
-    idea: 'Add stratify=y to train_test_split. It keeps the churn rate the same in train and in test.',
-    brief: 'Make X and y from df. Split with test_size=0.25, random_state=0, stratify=y. Return the churn rate of y_test, rounded to 2 (float).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n\ndef solution(df):\n    # X = df.drop(columns="churned"); y = df["churned"]\n    # your code here\n    pass\n',
-    setup: S_DF,
-    examples: [{ in: 'solution(df)', out: '0.29' }],
-    tests: [
-      { call: 'solution(df)', expect: '0.29' },
-      { call: 'solution(df.head(40))', expect: '0.3', name: 'small frame' },
-      { call: 'solution(df[df["churned"] == 0])', expect: '0.0', name: 'no churners' },
-      { call: 'solution(df.iloc[:100])', expect: '0.28', name: 'first 100 customers', hidden: true },
-      { call: 'solution(df.iloc[:50])', expect: '0.31', name: 'first 50 customers', hidden: true }
-    ],
-    hint: 'round(float(y_test.mean()), 2)',
-    solution: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n\ndef solution(df):\n    X = df.drop(columns="churned")\n    y = df["churned"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    return round(float(y_test.mean()), 2)\n',
-    walk: 'stratify=y copies the class mix of y into both parts. Without it, the test part can get too many or too few churners.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-05', title: 'A baseline with DummyClassifier',
-    idea: 'DummyClassifier(strategy="most_frequent") always predicts the most common class. It gives a score to beat.',
-    brief: 'Fit DummyClassifier(strategy="most_frequent") on the train rows. Return its test accuracy, rounded to 2 (float).',
+  { topic: 'capstone', id: 'capstone-02', title: 'predict, then accuracy_score',
+    idea: 'accuracy_score(y_test, preds) compares the true answers with the guesses.',
+    brief: 'The model is fitted. Predict X_test into preds. Then save accuracy_score(y_test, preds) in acc. Return acc.',
     fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.dummy import DummyClassifier\n\n' + SIG4 + ':\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '0.71' }],
+    starter: I_LR + 'from sklearn.metrics import accuracy_score\n\n' + SIG4 + ':\n    model = LogisticRegression()\n    model.fit(X_train, y_train)\n    # preds = ...\n    # acc = ...\n    return acc\n',
+    setup: PLAIN + SPLITS + 'def _acc(a, b, c, d):\n    return accuracy_score(d, LogisticRegression().fit(a, c).predict(b))\nE2 = _acc(A_train, A_test, b_train, b_test)\nE3 = _acc(C_train, C_test, d_train, d_test)\n',
+    examples: [{ in: CALL4, out: '0.96' }],
     tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '0.71' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '0.71', name: 'another split' },
-      { call: 'solution(X_train, X_test, 1 - y_train, 1 - y_test)', expect: '0.71', name: 'labels flipped in both' },
-      { call: 'solution(X_train, X_test, y_train, 1 - y_test)', expect: '0.29', name: 'labels flipped in test only', hidden: true }
+      { call: CALL4, expect: '0.96' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: CALL4 + ' == LogisticRegression().fit(X_train, y_train).score(X_test, y_test)', expect: 'True', name: 'same as model.score', hidden: true }
     ],
-    hint: 'dummy.fit(X_train, y_train), then dummy.score(X_test, y_test)',
-    solution: 'from sklearn.dummy import DummyClassifier\n\n' + SIG4 + ':\n    dummy = DummyClassifier(strategy="most_frequent")\n    dummy.fit(X_train, y_train)\n    return round(float(dummy.score(X_test, y_test)), 2)\n',
-    walk: 'Most customers stay, so the dummy predicts 0 for all. It finds no churner yet scores 0.71. A real model must beat that.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'acc = accuracy_score(y_test, preds)',
+    solution: I_LR + 'from sklearn.metrics import accuracy_score\n\n' + SIG4 + ':\n    model = LogisticRegression()\n    model.fit(X_train, y_train)\n    preds = model.predict(X_test)\n    acc = accuracy_score(y_test, preds)\n    return acc\n',
+    walk: 'Accuracy is the share of guesses that are right. It is the same number model.score gives.',
+    complexity: 'n/a' },
 
-  { topic: 'capstone', id: 'capstone-06', title: 'Scale the number columns',
-    idea: 'ColumnTransformer([("num", StandardScaler(), num_cols)]) scales only num_cols. Columns not listed are dropped.',
-    brief: 'Build a ColumnTransformer that applies StandardScaler to num_cols (in the starter). Return prep.fit_transform(X) (array).',
+  { topic: 'capstone', id: 'capstone-03', title: 'Scale and model in one pipeline',
+    idea: 'make_pipeline(StandardScaler(), model) scales X, then runs the model. It acts like one model.',
+    brief: 'Make a pipeline of StandardScaler() and LogisticRegression(). Save it in model. The rest is done. Return score.',
+    fn: 'solution', sig: SIG4,
+    starter: I_PIPE + I_LR + '\n' + SIG4 + ':\n    # model = ...\n    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    setup: CLS + SPLITS + 'E2 = _pipe().fit(A_train, b_train).score(A_test, b_test)\nE3 = _pipe().fit(C_train, d_train).score(C_test, d_test)\n',
+    examples: [{ in: CALL4, out: '0.96' }],
+    tests: [
+      { call: CALL4, expect: '0.96' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: CALL4 + ' > LogisticRegression().fit(X_train, y_train).score(X_test, y_test)', expect: 'True', name: 'beats no scaling', hidden: true }
+    ],
+    hint: 'model = make_pipeline(StandardScaler(), LogisticRegression())',
+    solution: I_PIPE + I_LR + '\n' + SIG4 + ':\n' + PIPE_LINE + '    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    walk: 'The columns of X have very different sizes. Without scaling the score is 0.58; with it, 0.96.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-04', title: 'cross_val_score on a pipeline',
+    idea: 'cross_val_score(model, X, y, cv=5) fits and scores the pipeline on 5 different splits.',
+    brief: 'The pipeline is made. Run cross_val_score on X and y with cv=5. Save it in scores. Return scores.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_PIPE + I_LR + I_CV + '\ndef solution(X, y):\n' + PIPE_LINE + '    # scores = ...\n    return scores\n',
+    setup: CLS + 'CV2 = cross_val_score(_pipe(), X2, y2, cv=5)\n',
+    examples: [{ in: 'solution(X, y)', out: '[0.95, 0.95, 0.9, 0.925, 0.95]' }],
+    tests: [
+      { call: 'solution(X, y)', expect: '[0.95, 0.95, 0.9, 0.925, 0.95]' },
+      { call: 'solution(X, y).mean()', expect: '0.935', name: 'the mean score' },
+      { call: 'len(solution(X2, y2))', expect: '5', name: 'five scores', hidden: true },
+      { call: 'solution(X2, y2)', expect: 'CV2', name: 'other data', hidden: true }
+    ],
+    hint: 'scores = cross_val_score(model, X, y, cv=5)',
+    solution: I_PIPE + I_LR + I_CV + '\ndef solution(X, y):\n' + PIPE_LINE + '    scores = cross_val_score(model, X, y, cv=5)\n    return scores\n',
+    walk: 'Each split trains on 4/5 of the rows and tests on the rest. The mean is a steadier score.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-05', title: 'scoring="f1" in cross_val_score',
+    idea: 'cross_val_score uses accuracy by default. scoring="f1" asks for the F1 score instead.',
+    brief: 'Run cross_val_score on X and y with cv=5 and scoring="f1". Save it in scores. Return scores.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_PIPE + I_LR + I_CV + '\ndef solution(X, y):\n' + PIPE_LINE + '    # scores = ...\n    return scores\n',
+    setup: IMB + 'F1A = cross_val_score(_pipe(), X, y, cv=5, scoring="f1")\nF2 = cross_val_score(_pipe(), X2, y2, cv=5, scoring="f1")\n', tol: 0.001,
+    examples: [{ in: 'solution(X, y).mean()', out: '0.772' }],
+    tests: [
+      { call: 'solution(X, y).mean()', expect: '0.772' },
+      { call: 'len(solution(X, y))', expect: '5', name: 'five scores' },
+      { call: 'solution(X, y)', expect: 'F1A', name: 'each F1 score', hidden: true },
+      { call: 'solution(X2, y2)', expect: 'F2', name: 'other data', hidden: true }
+    ],
+    hint: 'scores = cross_val_score(model, X, y, cv=5, scoring="f1")',
+    solution: I_PIPE + I_LR + I_CV + '\ndef solution(X, y):\n' + PIPE_LINE + '    scores = cross_val_score(model, X, y, cv=5, scoring="f1")\n    return scores\n',
+    walk: 'Class 1 is rare here. Accuracy is about 0.94, but F1 (0.77) shows how well class 1 is found.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-06', title: 'GridSearchCV on a pipeline step',
+    idea: 'To tune a step inside a pipeline, name it step__param, like "logisticregression__C".',
+    brief: 'Make GridSearchCV(model, {"logisticregression__C": [0.1, 1, 10]}, cv=5). Save it in grid. Return grid.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n' + PIPE_LINE + '    # grid = ...\n    grid.fit(X, y)\n    return grid\n',
+    setup: CLS + 'G2 = GridSearchCV(_pipe(), {"logisticregression__C": [0.1, 1, 10]}, cv=5).fit(X2, y2)\n',
+    examples: [{ in: 'solution(X, y).best_score_', out: '0.94' }],
+    tests: [
+      { call: 'solution(X, y).best_score_', expect: '0.94' },
+      { call: 'solution(X, y).n_splits_', expect: '5', name: 'five folds' },
+      { call: 'solution(X, y).best_params_', expect: '{"logisticregression__C": 10}', name: 'best C', hidden: true },
+      { call: 'solution(X2, y2).best_params_', expect: 'G2.best_params_', name: 'other data', hidden: true }
+    ],
+    hint: 'grid = GridSearchCV(model, {"logisticregression__C": [0.1, 1, 10]}, cv=5)',
+    solution: I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n' + PIPE_LINE + GRID_LINE + '    grid.fit(X, y)\n    return grid\n',
+    walk: 'make_pipeline names each step after its class, in lower case. Two underscores join step and parameter.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-07', title: 'best_params_',
+    idea: 'After fit, grid.best_params_ holds the setting that scored best.',
+    brief: 'grid is made and fitted. Read its best settings into a variable called best. Return best.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n' + PIPE_LINE + GRID_LINE + '    grid.fit(X, y)\n    # best = ...\n    return best\n',
+    setup: CLS + 'G2 = GridSearchCV(_pipe(), {"logisticregression__C": [0.1, 1, 10]}, cv=5).fit(X2, y2)\nG3 = GridSearchCV(_pipe(), {"logisticregression__C": [0.1, 1, 10]}, cv=5).fit(X3, y3)\n',
+    examples: [{ in: 'solution(X, y)', out: '{"logisticregression__C": 10}' }],
+    tests: [
+      { call: 'solution(X, y)', expect: '{"logisticregression__C": 10}' },
+      { call: 'solution(X2, y2)', expect: 'G2.best_params_', name: 'other data', hidden: true },
+      { call: 'solution(X3, y3)', expect: 'G3.best_params_', name: 'more data', hidden: true },
+      { call: 'list(solution(X, y))', expect: '["logisticregression__C"]', name: 'a dict with one key', hidden: true }
+    ],
+    hint: 'best = grid.best_params_',
+    solution: I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n' + PIPE_LINE + GRID_LINE + '    grid.fit(X, y)\n    best = grid.best_params_\n    return best\n',
+    walk: 'best_params_ is a dict. Its key is the step__param name you put in the grid.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-08', title: 'best_estimator_ on the test set',
+    idea: 'grid.best_estimator_ is the best pipeline, refit on all the train rows. Test it once at the end.',
+    brief: 'grid is fitted on the train part. Score grid.best_estimator_ on X_test and y_test. Save it in score. Return score.',
+    fn: 'solution', sig: SIG4,
+    starter: I_PIPE + I_LR + I_GRID + '\n' + SIG4 + ':\n' + PIPE_LINE + GRID_LINE + '    grid.fit(X_train, y_train)\n    # score = ...\n    return score\n',
+    setup: CLS + SPLITS + 'def _best(a, b, c, d):\n    g = GridSearchCV(_pipe(), {"logisticregression__C": [0.1, 1, 10]}, cv=5).fit(a, c)\n    return g.best_estimator_.score(b, d)\nE2 = _best(A_train, A_test, b_train, b_test)\nE3 = _best(C_train, C_test, d_train, d_test)\n',
+    examples: [{ in: CALL4, out: '0.96' }],
+    tests: [
+      { call: CALL4, expect: '0.96' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: '0 <= ' + CALL4C + ' <= 1', expect: 'True', name: 'a score from 0 to 1', hidden: true }
+    ],
+    hint: 'score = grid.best_estimator_.score(X_test, y_test)',
+    solution: I_PIPE + I_LR + I_GRID + '\n' + SIG4 + ':\n' + PIPE_LINE + GRID_LINE + '    grid.fit(X_train, y_train)\n    score = grid.best_estimator_.score(X_test, y_test)\n    return score\n',
+    walk: 'The grid picks C with the train part only. The test part stays unseen until this last line.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-09', title: 'f1_score on the test set',
+    idea: 'f1_score(y_test, preds) mixes precision and recall. It is useful when one class is rare.',
+    brief: 'The pipeline is fitted. Predict X_test into preds. Then save f1_score(y_test, preds) in f1. Return f1.',
+    fn: 'solution', sig: SIG4,
+    starter: I_PIPE + I_LR + 'from sklearn.metrics import f1_score\n\n' + SIG4 + ':\n' + PIPE_LINE + '    model.fit(X_train, y_train)\n    # preds = ...\n    # f1 = ...\n    return f1\n',
+    setup: IMB + SPLITS + 'def _f1(a, b, c, d):\n    return f1_score(d, _pipe().fit(a, c).predict(b))\nE2 = _f1(A_train, A_test, b_train, b_test)\nE3 = _f1(C_train, C_test, d_train, d_test)\n', tol: 0.001,
+    examples: [{ in: CALL4, out: '0.786' }],
+    tests: [
+      { call: CALL4, expect: '0.786' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: CALL4 + ' < 0.9', expect: 'True', name: 'lower than accuracy (0.92)', hidden: true }
+    ],
+    hint: 'f1 = f1_score(y_test, preds)',
+    solution: I_PIPE + I_LR + 'from sklearn.metrics import f1_score\n\n' + SIG4 + ':\n' + PIPE_LINE + '    model.fit(X_train, y_train)\n    preds = model.predict(X_test)\n    f1 = f1_score(y_test, preds)\n    return f1\n',
+    walk: 'Only 14 of the 75 test rows are class 1. Accuracy is 0.92, but F1 shows how well those 14 are found.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-10', title: 'A regression flow: RMSE',
+    idea: 'For numbers the flow is the same: fit, predict, then root_mean_squared_error.',
+    brief: 'The model is fitted. Predict X_test into preds. Save root_mean_squared_error(y_test, preds) in rmse. Return rmse.',
+    fn: 'solution', sig: SIG4,
+    starter: 'from sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import root_mean_squared_error\n\n' + SIG4 + ':\n    model = LinearRegression()\n    model.fit(X_train, y_train)\n    # preds = ...\n    # rmse = ...\n    return rmse\n',
+    setup: REG + SPLITS + 'def _rmse(a, b, c, d):\n    return root_mean_squared_error(d, LinearRegression().fit(a, c).predict(b))\nE2 = _rmse(A_train, A_test, b_train, b_test)\nE3 = _rmse(C_train, C_test, d_train, d_test)\n', tol: 0.001,
+    examples: [{ in: CALL4, out: '10.14' }],
+    tests: [
+      { call: CALL4, expect: '10.14' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: CALL4 + ' > 0', expect: 'True', name: 'an error is never negative', hidden: true }
+    ],
+    hint: 'rmse = root_mean_squared_error(y_test, preds)',
+    solution: 'from sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import root_mean_squared_error\n\n' + SIG4 + ':\n    model = LinearRegression()\n    model.fit(X_train, y_train)\n    preds = model.predict(X_test)\n    rmse = root_mean_squared_error(y_test, preds)\n    return rmse\n',
+    walk: 'RMSE is in the units of y. The data has noise of about 10, so 10.14 is close to the best.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-11', title: 'PCA inside a pipeline',
+    idea: 'A pipeline can hold more steps: scale, then PCA, then the model.',
+    brief: 'Make a pipeline of StandardScaler(), PCA(n_components=2) and LogisticRegression(). Save it in model. Return score.',
+    fn: 'solution', sig: SIG4,
+    starter: I_PIPE + 'from sklearn.decomposition import PCA\n' + I_LR + '\n' + SIG4 + ':\n    # model = ...\n    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    setup: RED + SPLITS + 'def _pca(a, b, c, d):\n    return make_pipeline(StandardScaler(), PCA(n_components=2), LogisticRegression()).fit(a, c).score(b, d)\nE2 = _pca(A_train, A_test, b_train, b_test)\nE3 = _pca(C_train, C_test, d_train, d_test)\n',
+    examples: [{ in: CALL4, out: '0.96' }],
+    tests: [
+      { call: CALL4, expect: '0.96' },
+      { call: CALL4A, expect: 'E2', name: 'other data', hidden: true },
+      { call: CALL4C, expect: 'E3', name: 'more data', hidden: true },
+      { call: '0 <= ' + CALL4A + ' <= 1', expect: 'True', name: 'a score from 0 to 1', hidden: true }
+    ],
+    hint: 'model = make_pipeline(StandardScaler(), PCA(n_components=2), LogisticRegression())',
+    solution: I_PIPE + 'from sklearn.decomposition import PCA\n' + I_LR + '\n' + SIG4 + ':\n    model = make_pipeline(StandardScaler(), PCA(n_components=2), LogisticRegression())\n    model.fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    walk: 'PCA squeezes 6 columns into 2 before the model. Scale first, so no column wins by its size.',
+    complexity: 'n/a' },
+
+  { topic: 'capstone', id: 'capstone-12', title: 'A clustering flow',
+    idea: 'Clustering has no y and no split. End the pipeline in KMeans and use fit_predict.',
+    brief: 'km is made. Make a pipeline of StandardScaler(), PCA(n_components=2) and km. Save fit_predict(X) in labels. Return labels.',
     fn: 'solution', sig: 'def solution(X)',
-    starter: 'from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n' + NUMLINE + '    # your code here\n    pass\n',
-    setup: BASE + '\nfrom sklearn.preprocessing import StandardScaler\nSCALED = StandardScaler().fit_transform(X[["age", "tenure_months", "monthly_spend", "support_calls"]])',
-    examples: [{ in: 'solution(X).shape', out: '(150, 4)' }],
+    starter: I_PIPE + 'from sklearn.decomposition import PCA\nfrom sklearn.cluster import KMeans\n\ndef solution(X):\n    km = KMeans(n_clusters=3, n_init=10, random_state=0)\n    # model = ...\n    # labels = ...\n    return labels\n',
+    setup: CLU,
+    examples: [{ in: 'solution(S)', out: '[2, 2, 0, 0, 1, 1]' }],
     tests: [
-      { call: 'solution(X).shape', expect: '(150, 4)' },
-      { call: 'solution(X)', expect: 'SCALED', name: 'scaled values' },
-      { call: 'solution(X_train).shape', expect: '(112, 4)', name: 'training rows' },
-      { call: 'solution(X.head(1)).round(2).tolist()', expect: '[[0.0, 0.0, 0.0, 0.0]]', name: 'one row' },
-      { call: 'solution(X_test).shape', expect: '(38, 4)', name: 'test rows', hidden: true }
+      { call: 'solution(S)', expect: '[2, 2, 0, 0, 1, 1]' },
+      { call: 'len(set(solution(X)))', expect: '3', name: 'three groups' },
+      { call: 'solution(X)', expect: 'LC', name: 'other data', hidden: true },
+      { call: 'solution(X2)', expect: 'LC2', name: 'more data', hidden: true }
     ],
-    hint: 'ColumnTransformer([("num", StandardScaler(), num_cols)])',
-    solution: 'from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n' + NUMLINE + '    prep = ColumnTransformer([("num", StandardScaler(), num_cols)])\n    return prep.fit_transform(X)\n',
-    walk: 'Each column gets mean 0 and spread 1, so spend does not drown out calls. plan is text, so it is left out for now.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'model = make_pipeline(StandardScaler(), PCA(n_components=2), km)',
+    solution: I_PIPE + 'from sklearn.decomposition import PCA\nfrom sklearn.cluster import KMeans\n\ndef solution(X):\n    km = KMeans(n_clusters=3, n_init=10, random_state=0)\n    model = make_pipeline(StandardScaler(), PCA(n_components=2), km)\n    labels = model.fit_predict(X)\n    return labels\n',
+    walk: 'No split and no score: the labels are the answer. KMeans groups the 2 PCA columns.',
+    complexity: 'n/a' },
 
-  { topic: 'capstone', id: 'capstone-07', title: 'Add one-hot encoding for plan',
-    idea: 'Add ("cat", OneHotEncoder(handle_unknown="ignore"), ["plan"]). It turns plan into one 0/1 column per value.',
-    brief: 'Add the OneHotEncoder entry for plan to the ColumnTransformer from the last step. Return the shape of prep.fit_transform(X) (tuple).',
-    fn: 'solution', sig: 'def solution(X)',
-    starter: 'from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(X):\n' + NUMLINE + '    # ("num", StandardScaler(), num_cols) is the first entry\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X)', out: '(150, 7)' }],
+  { topic: 'capstone', id: 'capstone-13', title: 'Compare two models with one function',
+    idea: 'Write the flow once, with the model as an argument. Call it once per model to compare.',
+    brief: 'Put StandardScaler() and the given model in a pipeline called pipe. Fit on train, score on test. Return score.',
+    fn: 'solution', sig: 'def solution(model, X, y)',
+    starter: I_SPLIT + I_PIPE + '\ndef solution(model, X, y):\n' + SPLIT_LINE + '    # pipe = ...\n    # fit pipe on the train part\n    # score = ... (on the test part)\n    return score\n',
+    setup: CLS + 'def _cmp(m, X, y):\n    a, b, c, d = _split(X, y)\n    return _pipe(m).fit(a, c).score(b, d)\nT1 = _cmp(DecisionTreeClassifier(random_state=0), X, y)\nK2 = _cmp(KNeighborsClassifier(), X2, y2)\n',
+    examples: [{ in: 'solution(LogisticRegression(), X, y)', out: '0.96' }, { in: 'solution(KNeighborsClassifier(), X, y)', out: '0.92' }],
     tests: [
-      { call: 'solution(X)', expect: '(150, 7)' },
-      { call: 'solution(X_train)', expect: '(112, 7)', name: 'training rows' },
-      { call: 'solution(X[X["plan"] == "basic"])', expect: '(67, 5)', name: 'one plan only' },
-      { call: 'solution(X.head(1))', expect: '(1, 5)', name: 'one row' },
-      { call: 'solution(X_test)', expect: '(38, 7)', name: 'test rows', hidden: true }
+      { call: 'solution(LogisticRegression(), X, y)', expect: '0.96' },
+      { call: 'solution(KNeighborsClassifier(), X, y)', expect: '0.92', name: 'a second model' },
+      { call: 'solution(DecisionTreeClassifier(random_state=0), X, y)', expect: 'T1', name: 'a tree', hidden: true },
+      { call: 'solution(KNeighborsClassifier(), X2, y2)', expect: 'K2', name: 'other data', hidden: true }
     ],
-    hint: 'Two tuples in the list, then prep.fit_transform(X).shape',
-    solution: 'from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(X):\n' + NUMLINE + '    prep = ColumnTransformer([\n        ("num", StandardScaler(), num_cols),\n        ("cat", OneHotEncoder(handle_unknown="ignore"), ["plan"]),\n    ])\n    return prep.fit_transform(X).shape\n',
-    walk: 'Four scaled columns plus one per plan value (basic, plus, pro) make 7. From here on, make_prep() builds this for you.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'pipe = make_pipeline(StandardScaler(), model)',
+    solution: I_SPLIT + I_PIPE + '\ndef solution(model, X, y):\n' + SPLIT_LINE + '    pipe = make_pipeline(StandardScaler(), model)\n    pipe.fit(X_train, y_train)\n    score = pipe.score(X_test, y_test)\n    return score\n',
+    walk: 'The same lines run for every model, so the scores are fair to compare. Here 0.96 beats 0.92.',
+    complexity: 'n/a' },
 
-  { topic: 'capstone', id: 'capstone-08', title: 'Pipeline: prep plus a model',
-    idea: 'A Pipeline runs its steps in order: first the prep, then the model. pipe.fit fits both.',
-    brief: 'Build Pipeline([("prep", make_prep()), ("model", LogisticRegression(max_iter=1000))]). Fit on train. Return test accuracy, rounded to 2 (float).',
-    fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.pipeline import Pipeline\nfrom sklearn.linear_model import LogisticRegression\n\n' + SIG4 + ':\n    # make_prep() returns the ColumnTransformer from the last step\n    # your code here\n    pass\n',
-    setup: PREP,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '0.92' }],
+  { topic: 'capstone', id: 'capstone-14', title: 'Tune KNN: n_neighbors in a grid',
+    idea: 'The step name follows the class: KNeighborsClassifier becomes "kneighborsclassifier".',
+    brief: 'Grid search "kneighborsclassifier__n_neighbors" over [1, 3, 5, 7, 9] with cv=5. Save it in grid. Return best.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_PIPE + 'from sklearn.neighbors import KNeighborsClassifier\n' + I_GRID + '\ndef solution(X, y):\n    model = make_pipeline(StandardScaler(), KNeighborsClassifier())\n    # grid = ...\n    grid.fit(X, y)\n    best = grid.best_params_\n    return best\n',
+    setup: CLS + 'def _knn(X, y):\n    g = GridSearchCV(_pipe(KNeighborsClassifier()), {"kneighborsclassifier__n_neighbors": [1, 3, 5, 7, 9]}, cv=5)\n    return g.fit(X, y).best_params_\nB2 = _knn(X2, y2)\nB3 = _knn(X3, y3)\n',
+    examples: [{ in: 'solution(X, y)', out: '{"kneighborsclassifier__n_neighbors": 9}' }],
     tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '0.92' },
-      { call: 'solution(X_train, X_test, y_train, y_test) > 0.71', expect: 'True', name: 'beats the baseline' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '0.87', name: 'another split' },
-      { call: 'solution(X, X, y, y)', expect: '0.89', name: 'fit and score on all rows' },
-      { call: 'solution(X, X_test, y, y_test)', expect: '0.92', name: 'train on everything', hidden: true }
+      { call: 'solution(X, y)', expect: '{"kneighborsclassifier__n_neighbors": 9}' },
+      { call: 'solution(X2, y2)', expect: 'B2', name: 'other data', hidden: true },
+      { call: 'solution(X3, y3)', expect: 'B3', name: 'more data', hidden: true },
+      { call: 'list(solution(X, y))', expect: '["kneighborsclassifier__n_neighbors"]', name: 'a dict with one key', hidden: true }
     ],
-    hint: 'pipe.fit(X_train, y_train), then pipe.score(X_test, y_test)',
-    solution: 'from sklearn.pipeline import Pipeline\nfrom sklearn.linear_model import LogisticRegression\n\n' + SIG4 + ':\n    pipe = Pipeline([("prep", make_prep()), ("model", LogisticRegression(max_iter=1000))])\n    pipe.fit(X_train, y_train)\n    return round(float(pipe.score(X_test, y_test)), 2)\n',
-    walk: 'fit learns the prep from the train rows only. score reuses it on the test rows. From here on, make_pipe(model) builds this.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'grid = GridSearchCV(model, {"kneighborsclassifier__n_neighbors": [1, 3, 5, 7, 9]}, cv=5)',
+    solution: I_PIPE + 'from sklearn.neighbors import KNeighborsClassifier\n' + I_GRID + '\ndef solution(X, y):\n    model = make_pipeline(StandardScaler(), KNeighborsClassifier())\n    grid = GridSearchCV(model, {"kneighborsclassifier__n_neighbors": [1, 3, 5, 7, 9]}, cv=5)\n    grid.fit(X, y)\n    best = grid.best_params_\n    return best\n',
+    walk: 'Each k is tried with 5-fold cross-validation. best_params_ holds the k that scored best.',
+    complexity: 'n/a' },
 
-  { topic: 'capstone', id: 'capstone-09', title: 'Recall for the churn class',
-    idea: 'recall_score(y_test, pred) is the share of real churners the model caught. Accuracy hides missed churners.',
-    brief: 'Fit make_pipe(LogisticRegression(max_iter=1000)) on train. Predict the test rows. Return the recall, rounded to 2 (float).',
-    fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import recall_score\n\n' + SIG4 + ':\n    # make_pipe(model) = Pipeline([("prep", make_prep()), ("model", model)])\n    # your code here\n    pass\n',
-    setup: PREP,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '0.82' }],
+  { topic: 'capstone', id: 'capstone-15', title: 'Project: split, scale, fit, F1',
+    idea: 'A whole small project: split, a scaled pipeline, fit on train, then F1 on test.',
+    brief: 'Split X and y (random_state=0). Fit a StandardScaler + LogisticRegression pipeline on train. Return the test F1 as f1.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_SPLIT + I_PIPE + I_LR + 'from sklearn.metrics import f1_score\n\ndef solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    # model = ...\n    # fit model on the train part\n    # f1 = ... (F1 of the test predictions)\n    return f1\n',
+    setup: IMB + 'def _proj(X, y):\n    a, b, c, d = _split(X, y)\n    return f1_score(d, _pipe().fit(a, c).predict(b))\nE2 = _proj(X2, y2)\nE3 = _proj(X3, y3)\n', tol: 0.001,
+    examples: [{ in: 'solution(X, y)', out: '0.786' }],
     tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '0.82' },
-      { call: 'solution(X, X, y, y)', expect: '0.73', name: 'fit and score on all rows' },
-      { call: 'solution(X, X_test, y, y_test)', expect: '0.82', name: 'train on everything' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '0.73', name: 'another split', hidden: true }
+      { call: 'solution(X, y)', expect: '0.786' },
+      { call: '0 <= solution(X2, y2) <= 1', expect: 'True', name: 'F1 is from 0 to 1' },
+      { call: 'solution(X2, y2)', expect: 'E2', name: 'other data', hidden: true },
+      { call: 'solution(X3, y3)', expect: 'E3', name: 'more data', hidden: true }
     ],
-    hint: 'recall_score(y_test, pipe.predict(X_test))',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import recall_score\n\n' + SIG4 + ':\n    pipe = make_pipe(LogisticRegression(max_iter=1000))\n    pipe.fit(X_train, y_train)\n    pred = pipe.predict(X_test)\n    return round(float(recall_score(y_test, pred)), 2)\n',
-    walk: 'Recall looks only at the customers who really left: how many did we flag? A retention team cares about it most.',
-    complexity: 'O(n)', capstone: false },
+    hint: 'f1 = f1_score(y_test, model.predict(X_test))',
+    solution: I_SPLIT + I_PIPE + I_LR + 'from sklearn.metrics import f1_score\n\ndef solution(X, y):\n' + SPLIT_LINE + PIPE_LINE + '    model.fit(X_train, y_train)\n    f1 = f1_score(y_test, model.predict(X_test))\n    return f1\n',
+    walk: 'Four lines you know: split, pipeline, fit, metric. Fit on train only; judge on test.',
+    complexity: 'n/a', capstone: true },
 
-  { topic: 'capstone', id: 'capstone-10', title: 'Precision for the churn class',
-    idea: 'precision_score(y_test, pred) is the share of flagged customers who really churned.',
-    brief: 'Fit make_pipe(LogisticRegression(max_iter=1000)) on train. Predict the test rows. Return the precision, rounded to 2 (float).',
-    fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import precision_score\n\n' + SIG4 + ':\n    # pred = pipe.predict(X_test)\n    # your code here\n    pass\n',
-    setup: PREP,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '0.9' }],
+  { topic: 'capstone', id: 'capstone-16', title: 'Project: tune, then test',
+    idea: 'The full project: grid search a scaled pipeline on train, then test the best model once.',
+    brief: 'Split (random_state=0). Grid search "logisticregression__C" over [0.1, 1, 10], cv=5, on train. Return the test score as score.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: I_SPLIT + I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    # grid = GridSearchCV(make_pipeline(...), {...}, cv=5)\n    # fit grid on the train part\n    # score = ... (best_estimator_ on the test part)\n    return score\n',
+    setup: CLS + 'def _tune(X, y):\n    a, b, c, d = _split(X, y)\n    g = GridSearchCV(_pipe(), {"logisticregression__C": [0.1, 1, 10]}, cv=5).fit(a, c)\n    return g.best_estimator_.score(b, d)\nE2 = _tune(X2, y2)\nE3 = _tune(X3, y3)\n',
+    examples: [{ in: 'solution(X, y)', out: '0.96' }],
     tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '0.9' },
-      { call: 'solution(X, X, y, y)', expect: '0.87', name: 'fit and score on all rows' },
-      { call: 'solution(X, X_test, y, y_test)', expect: '0.9', name: 'train on everything' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '0.8', name: 'another split', hidden: true }
+      { call: 'solution(X, y)', expect: '0.96' },
+      { call: '0 <= solution(X2, y2) <= 1', expect: 'True', name: 'a score from 0 to 1' },
+      { call: 'solution(X2, y2)', expect: 'E2', name: 'other data', hidden: true },
+      { call: 'solution(X3, y3)', expect: 'E3', name: 'more data', hidden: true }
     ],
-    hint: 'precision_score(y_test, pipe.predict(X_test))',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import precision_score\n\n' + SIG4 + ':\n    pipe = make_pipe(LogisticRegression(max_iter=1000))\n    pipe.fit(X_train, y_train)\n    pred = pipe.predict(X_test)\n    return round(float(precision_score(y_test, pred)), 2)\n',
-    walk: 'Low precision means many false alarms. Flag more people and recall rises but precision falls, so keep both in view.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-11', title: 'Churn probability with predict_proba',
-    idea: 'pipe.predict_proba(X_test) has one column per class. Column [:, 1] is the churn probability.',
-    brief: 'Fit make_pipe(LogisticRegression(max_iter=1000)) on train. Return the churn probability of each test row (1-D array).',
-    fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.linear_model import LogisticRegression\n\n' + SIG4 + ':\n    # pipe = make_pipe(LogisticRegression(max_iter=1000))\n    # your code here\n    pass\n',
-    setup: LOGSET,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test).shape', out: '(38,)' }],
-    tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test).shape', expect: '(38,)' },
-      { call: 'solution(X_train, X_test, y_train, y_test).round(3)', expect: 'LOGREG.predict_proba(X_test)[:, 1].round(3)', name: 'the probabilities' },
-      { call: 'round(float(solution(X_train, X_test, y_train, y_test).max()), 3)', expect: '0.918', name: 'highest probability' },
-      { call: 'float(solution(X_train, X_test, y_train, y_test).min()) >= 0', expect: 'True', name: 'no negative values' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2).round(3)', expect: 'LOGREG2.predict_proba(X_te2)[:, 1].round(3)', name: 'another split', hidden: true }
-    ],
-    hint: 'pipe.predict_proba(X_test)[:, 1]',
-    solution: 'from sklearn.linear_model import LogisticRegression\n\n' + SIG4 + ':\n    pipe = make_pipe(LogisticRegression(max_iter=1000))\n    pipe.fit(X_train, y_train)\n    return pipe.predict_proba(X_test)[:, 1]\n',
-    walk: 'predict cuts this number at 0.5. The probability itself says how sure the model is.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-12', title: 'ROC AUC from the probabilities',
-    idea: 'roc_auc_score(y_test, proba) scores probabilities, not labels. 0.5 is guessing. 1.0 is a perfect ranking.',
-    brief: 'Fit make_pipe(LogisticRegression(max_iter=1000)) on train. Return the ROC AUC of the test churn probabilities, rounded to 3 (float).',
-    fn: 'solution', sig: SIG4,
-    starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\n\n' + SIG4 + ':\n    # proba = pipe.predict_proba(X_test)[:, 1]\n    # your code here\n    pass\n',
-    setup: PREP,
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '0.923' }],
-    tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '0.923' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '0.929', name: 'another split' },
-      { call: 'solution(X, X, y, y)', expect: '0.941', name: 'fit and score on all rows' },
-      { call: 'solution(X_train, X_test, y_train, 1 - y_test)', expect: '0.077', name: 'flipped test labels', hidden: true }
-    ],
-    hint: 'roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\n\n' + SIG4 + ':\n    pipe = make_pipe(LogisticRegression(max_iter=1000))\n    pipe.fit(X_train, y_train)\n    proba = pipe.predict_proba(X_test)[:, 1]\n    return round(float(roc_auc_score(y_test, proba)), 3)\n',
-    walk: 'AUC is how often a random churner gets a higher probability than a random stayer. It needs no threshold.',
-    complexity: 'O(n log n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-13', title: 'Compare models in a loop',
-    idea: 'Loop over a dict of models and store each test AUC by name. max(aucs, key=aucs.get) gives the best name.',
-    brief: 'Fit make_pipe(model) on train for each model in the starter dict. Return the name with the highest test ROC AUC (str).',
-    fn: 'solution', sig: SIG4,
-    starter: IMP3 + '\n' + SIG4 + ':\n' + MODELDICT + '    # your code here\n    pass\n',
-    setup: PREP + '\nXh_train, Xh_test, yh_train, yh_test = train_test_split(X.iloc[:100], y.iloc[:100], test_size=0.25, random_state=0, stratify=y.iloc[:100])',
-    examples: [{ in: 'solution(X_train, X_test, y_train, y_test)', out: '"boosting"' }],
-    tests: [
-      { call: 'solution(X_train, X_test, y_train, y_test)', expect: '"boosting"' },
-      { call: 'solution(Xh_train, Xh_test, yh_train, yh_test)', expect: '"logreg"', name: 'first 100 customers' },
-      { call: 'solution(X_tr2, X_te2, y_tr2, y_te2)', expect: '"boosting"', name: 'another split', hidden: true },
-      { call: 'solution(X_test, X_train, y_test, y_train)', expect: '"logreg"', name: 'train on the small part', hidden: true }
-    ],
-    hint: 'aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])',
-    solution: IMP3 + '\n' + SIG4 + ':\n' + MODELDICT + '    aucs = {}\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n    return max(aucs, key=aucs.get)\n',
-    walk: 'Every model sits in the same make_pipe, so the loop body is the same. The winner changes with the data, so compare, do not guess.',
-    complexity: 'O(n * trees)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-14', title: 'Cross-validated AUC',
-    idea: 'One test split is partly luck. cross_val_score fits and scores the pipeline on several folds.',
-    brief: 'Run cross_val_score on make_pipe(model), X and y, with the starter cv and scoring="roc_auc". Return the mean score, rounded to 3 (float).',
-    fn: 'solution', sig: 'def solution(X, y, model)',
-    starter: 'from sklearn.model_selection import cross_val_score, StratifiedKFold\n\ndef solution(X, y, model):\n    cv = StratifiedKFold(5, shuffle=True, random_state=0)\n    # your code here\n    pass\n',
-    setup: MODELS,
-    examples: [{ in: 'solution(X, y, GradientBoostingClassifier(random_state=0))', out: '0.914' }],
-    tests: [
-      { call: 'solution(X, y, GradientBoostingClassifier(random_state=0))', expect: '0.914' },
-      { call: 'solution(X, y, LogisticRegression(max_iter=1000))', expect: '0.923', name: 'logistic regression' },
-      { call: 'solution(X, y, DecisionTreeClassifier(max_depth=3, random_state=0))', expect: '0.789', name: 'a single tree' },
-      { call: 'solution(X_train, y_train, LogisticRegression(max_iter=1000))', expect: '0.927', name: 'training rows only', hidden: true }
-    ],
-    hint: 'round(float(scores.mean()), 3)',
-    solution: 'from sklearn.model_selection import cross_val_score, StratifiedKFold\n\ndef solution(X, y, model):\n    cv = StratifiedKFold(5, shuffle=True, random_state=0)\n    scores = cross_val_score(make_pipe(model), X, y, cv=cv, scoring="roc_auc")\n    return round(float(scores.mean()), 3)\n',
-    walk: 'The whole pipeline is refit in each fold, so the scaler never sees that fold\'s test rows. Nothing leaks.',
-    complexity: 'O(k * n * trees)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-15', title: 'Tune the forest with GridSearchCV',
-    idea: 'GridSearchCV tries each parameter value with cross-validation. Pipeline parameters are named step__param.',
-    brief: 'Grid-search pipe over model__max_depth in [3, 6, None], with cv=3 and scoring="roc_auc". Fit on train. Return grid.best_params_ (dict).',
-    fn: 'solution', sig: 'def solution(X_train, y_train)',
-    starter: 'from sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(X_train, y_train):\n    pipe = make_pipe(RandomForestClassifier(n_estimators=10, random_state=0))\n    # your code here\n    pass\n',
-    setup: MODELS,
-    examples: [{ in: 'solution(X_train, y_train)', out: '{"model__max_depth": 6}' }],
-    tests: [
-      { call: 'solution(X_train, y_train)', expect: '{"model__max_depth": 6}' },
-      { call: 'list(solution(X_train, y_train))', expect: '["model__max_depth"]', name: 'the key names the step' },
-      { call: 'solution(X, y)', expect: '{"model__max_depth": 6}', name: 'all rows' },
-      { call: 'solution(X_tr2, y_tr2)', expect: '{"model__max_depth": None}', name: 'another split', hidden: true }
-    ],
-    hint: 'grid.fit(X_train, y_train), then grid.best_params_',
-    solution: 'from sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import GridSearchCV\n\ndef solution(X_train, y_train):\n    pipe = make_pipe(RandomForestClassifier(n_estimators=10, random_state=0))\n    grid = GridSearchCV(pipe, {"model__max_depth": [3, 6, None]}, cv=3, scoring="roc_auc")\n    grid.fit(X_train, y_train)\n    return grid.best_params_\n',
-    walk: 'Step name, two underscores, parameter name: "model__max_depth" reaches the forest inside the pipeline.',
-    complexity: 'O(grid * k * n * trees)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-16', title: 'Feature names after preprocessing',
-    idea: 'pipe.named_steps["prep"] is the fitted ColumnTransformer. Its .get_feature_names_out() gives the output column names.',
-    brief: 'pipe is a fitted make_pipe pipeline. Return the output feature names of its "prep" step (list of str).',
-    fn: 'solution', sig: 'def solution(pipe)',
-    starter: 'def solution(pipe):\n    # pipe.named_steps["prep"] is the ColumnTransformer\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(TUNED)', out: NAMES7 }],
-    tests: [
-      { call: 'solution(TUNED)', expect: NAMES7 },
-      { call: 'len(solution(TUNED))', expect: '7', name: 'seven names' },
-      { call: 'solution(LOGREG)', expect: NAMES7, name: 'logistic regression' },
-      { call: 'solution(ONEPLAN)', expect: '["age", "tenure_months", "monthly_spend", "support_calls", "plan_basic"]', name: 'fitted on one plan only', hidden: true }
-    ],
-    hint: 'list(pipe.named_steps["prep"].get_feature_names_out())',
-    solution: 'def solution(pipe):\n    names = pipe.named_steps["prep"].get_feature_names_out()\n    return list(names)\n',
-    walk: 'make_prep sets verbose_feature_names_out=False, so the names stay short. Scaled columns come first, then one per plan value.',
-    complexity: 'O(p)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-17', title: 'Top features by importance',
-    idea: 'pipe.named_steps["model"].feature_importances_ has one number per column, in the same order as the names.',
-    brief: 'pipe is a fitted pipeline with a tree model. Return the 3 feature names with the highest importance, largest first (list of str).',
-    fn: 'solution', sig: 'def solution(pipe)',
-    starter: 'import pandas as pd\n\ndef solution(pipe):\n    # names = pipe.named_steps["prep"].get_feature_names_out()\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(TUNED)', out: '["tenure_months", "support_calls", "monthly_spend"]' }],
-    tests: [
-      { call: 'solution(TUNED)', expect: '["tenure_months", "support_calls", "monthly_spend"]' },
-      { call: 'solution(TUNED2)', expect: '["tenure_months", "monthly_spend", "age"]', name: 'forest on another split' },
-      { call: 'solution(TREE)', expect: '["tenure_months", "support_calls", "plan_basic"]', name: 'a single tree' },
-      { call: 'len(solution(TUNED))', expect: '3', name: 'exactly three names' },
-      { call: 'solution(BOOST)', expect: '["tenure_months", "support_calls", "plan_basic"]', name: 'gradient boosting', hidden: true }
-    ],
-    hint: 'pd.Series(imp, index=names).sort_values(ascending=False)',
-    solution: 'import pandas as pd\n\ndef solution(pipe):\n    names = pipe.named_steps["prep"].get_feature_names_out()\n    imp = pipe.named_steps["model"].feature_importances_\n    table = pd.Series(imp, index=names).sort_values(ascending=False)\n    return list(table.index[:3])\n',
-    walk: 'Tenure is the strongest signal, which matches how the data was made. Importances describe one fitted model, not a fixed truth.',
-    complexity: 'O(p log p)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-18', title: 'Predict with your own threshold',
-    idea: 'predict cuts the churn probability at 0.5. (proba >= t).astype(int) makes 0/1 labels with any cut t.',
-    brief: 'Label a test row 1 when its churn probability is at least t. Return the recall of those labels, rounded to 2 (float).',
-    fn: 'solution', sig: 'def solution(pipe, X_test, y_test, t)',
-    starter: 'from sklearn.metrics import recall_score\n\ndef solution(pipe, X_test, y_test, t):\n    # proba = pipe.predict_proba(X_test)[:, 1]\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(TUNED, X_test, y_test, 0.5)', out: '0.64' }, { in: 'solution(TUNED, X_test, y_test, 0.4)', out: '0.82' }],
-    tests: [
-      { call: 'solution(TUNED, X_test, y_test, 0.5)', expect: '0.64' },
-      { call: 'solution(TUNED, X_test, y_test, 0.4)', expect: '0.82', name: 'a lower cut' },
-      { call: 'solution(LOGREG, X_test, y_test, 0.3)', expect: '0.91', name: 'logistic regression' },
-      { call: 'solution(TUNED, X_test, y_test, 0.9)', expect: '0.0', name: 'nobody flagged' },
-      { call: 'solution(BOOST, X_test, y_test, 0.75)', expect: '0.55', name: 'gradient boosting', hidden: true },
-      { call: 'solution(TUNED, X_te2, y_te2, 0.75)', expect: '0.82', name: 'another split', hidden: true }
-    ],
-    hint: 'pred = (pipe.predict_proba(X_test)[:, 1] >= t).astype(int)',
-    solution: 'from sklearn.metrics import recall_score\n\ndef solution(pipe, X_test, y_test, t):\n    proba = pipe.predict_proba(X_test)[:, 1]\n    pred = (proba >= t).astype(int)\n    return round(float(recall_score(y_test, pred)), 2)\n',
-    walk: 'A lower cut flags more customers, so recall goes up. The cut is a business choice, not a model setting.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-19', title: 'Find the cut for a recall target',
-    idea: 'Try cuts from high to low. The first one whose recall reaches the target is the strictest cut that meets it.',
-    brief: 'Try t = 0.95, 0.90, ..., 0.05. Label rows with churn probability >= t as 1. Return the first t with recall >= 0.75, rounded to 2 (float).',
-    fn: 'solution', sig: 'def solution(pipe, X_test, y_test)',
-    starter: 'from sklearn.metrics import recall_score\n\ndef solution(pipe, X_test, y_test):\n    # proba = pipe.predict_proba(X_test)[:, 1]\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(TUNED, X_test, y_test)', out: '0.4' }],
-    tests: [
-      { call: 'solution(TUNED, X_test, y_test)', expect: '0.4' },
-      { call: 'solution(LOGREG, X_test, y_test)', expect: '0.6', name: 'logistic regression' },
-      { call: 'solution(LOGREG, X_te2, y_te2)', expect: '0.5', name: 'another split' },
-      { call: 'solution(LOGREG, X, y)', expect: '0.5', name: 'all rows' },
-      { call: 'solution(BOOST, X_test, y_test)', expect: '0.4', name: 'gradient boosting', hidden: true },
-      { call: 'solution(TUNED, X_te2, y_te2)', expect: '0.75', name: 'forest on another split', hidden: true }
-    ],
-    hint: 'for k in range(19, 0, -1): t = k / 20',
-    solution: 'from sklearn.metrics import recall_score\n\ndef solution(pipe, X_test, y_test):\n    proba = pipe.predict_proba(X_test)[:, 1]\n    for k in range(19, 0, -1):\n        t = k / 20\n        pred = (proba >= t).astype(int)\n        if recall_score(y_test, pred) >= 0.75:\n            return round(t, 2)\n',
-    walk: 'Going from high to low keeps the cut as strict as it can be. k / 20 avoids the float drift of adding 0.05 again and again.',
-    complexity: 'O(t * n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-20', title: 'Precision at your cut',
-    idea: 'A lower cut catches more churners but also flags more stayers. Precision at that cut shows the cost.',
-    brief: 'Label a test row 1 when its churn probability is at least t. Return the precision of those labels, rounded to 2 (float).',
-    fn: 'solution', sig: 'def solution(pipe, X_test, y_test, t)',
-    starter: 'from sklearn.metrics import precision_score\n\ndef solution(pipe, X_test, y_test, t):\n    # proba = pipe.predict_proba(X_test)[:, 1]\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(TUNED, X_test, y_test, 0.4)', out: '0.82' }],
-    tests: [
-      { call: 'solution(TUNED, X_test, y_test, 0.4)', expect: '0.82' },
-      { call: 'solution(LOGREG, X_test, y_test, 0.6)', expect: '0.9', name: 'logistic regression' },
-      { call: 'solution(LOGREG, X_te2, y_te2, 0.5)', expect: '0.82', name: 'another split' },
-      { call: 'solution(LOGREG, X, y, 0.5)', expect: '0.87', name: 'all rows' },
-      { call: 'solution(BOOST, X_test, y_test, 0.4)', expect: '0.9', name: 'gradient boosting', hidden: true },
-      { call: 'solution(TUNED, X_te2, y_te2, 0.75)', expect: '1.0', name: 'forest on another split', hidden: true }
-    ],
-    hint: 'precision_score(y_test, (proba >= t).astype(int))',
-    solution: 'from sklearn.metrics import precision_score\n\ndef solution(pipe, X_test, y_test, t):\n    proba = pipe.predict_proba(X_test)[:, 1]\n    pred = (proba >= t).astype(int)\n    return round(float(precision_score(y_test, pred)), 2)\n',
-    walk: 'Precision is the share of flagged rows that really churned. Check it at the cut you picked for recall in the last step.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-21', title: 'A predictions table',
-    idea: 'Build a DataFrame with index=X_new.index. The index keeps each score next to its customer id.',
-    brief: 'Return a DataFrame indexed like X_new with columns churn_prob (churn probability, rounded to 3) and predicted (from pipe.predict).',
-    fn: 'solution', sig: 'def solution(pipe, X_new)',
-    starter: 'import pandas as pd\n\ndef solution(pipe, X_new):\n    # pd.DataFrame({...}, index=X_new.index)\n    # your code here\n    pass\n',
-    setup: FULL + '\nTABLE = pd.DataFrame({"churn_prob": LOGREG.predict_proba(X_test)[:, 1].round(3), "predicted": LOGREG.predict(X_test)}, index=X_test.index)',
-    examples: [{ in: 'solution(LOGREG, X_test).shape', out: '(38, 2)' }],
-    tests: [
-      { call: 'solution(LOGREG, X_test)', expect: 'TABLE' },
-      { call: 'solution(LOGREG, X_test).shape', expect: '(38, 2)', name: 'one row per test customer' },
-      { call: 'list(solution(LOGREG, X_test).columns)', expect: '["churn_prob", "predicted"]', name: 'column names' },
-      { call: 'list(solution(LOGREG, X_test).index) == list(X_test.index)', expect: 'True', name: 'customer ids as the index' },
-      { call: 'int(solution(LOGREG, X_test)["predicted"].sum())', expect: '10', name: 'customers flagged' },
-      { call: 'int(solution(TUNED, X_test)["predicted"].sum())', expect: '8', name: 'tuned forest', hidden: true }
-    ],
-    hint: 'pd.DataFrame({"churn_prob": ..., "predicted": ...}, index=X_new.index)',
-    solution: 'import pandas as pd\n\ndef solution(pipe, X_new):\n    proba = pipe.predict_proba(X_new)[:, 1]\n    return pd.DataFrame({"churn_prob": proba.round(3), "predicted": pipe.predict(X_new)}, index=X_new.index)\n',
-    walk: 'The index carries the customer ids. predicted is the 0.5-cut label, and churn_prob says how sure the model is.',
-    complexity: 'O(n)', capstone: false },
-
-  { topic: 'capstone', id: 'capstone-22', title: 'The five riskiest customers',
-    idea: 'frame.nlargest(5, "churn_prob") returns the 5 rows with the highest churn_prob, highest first.',
-    brief: 'Build the predictions table from the last step. Return its 5 rows with the highest churn_prob, highest first (DataFrame).',
-    fn: 'solution', sig: 'def solution(pipe, X_new)',
-    starter: 'import pandas as pd\n\ndef solution(pipe, X_new):\n    # out = pd.DataFrame({"churn_prob": ..., "predicted": ...}, index=X_new.index)\n    # your code here\n    pass\n',
-    setup: FULL,
-    examples: [{ in: 'solution(LOGREG, X_test)', out: 'pd.DataFrame({"churn_prob": [0.918, 0.892, 0.865, 0.787, 0.697], "predicted": [1, 1, 1, 1, 1]}, index=[1000, 1064, 1107, 1096, 1073])' }],
-    tests: [
-      { call: 'solution(LOGREG, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.918, 0.892, 0.865, 0.787, 0.697], "predicted": [1, 1, 1, 1, 1]}, index=[1000, 1064, 1107, 1096, 1073])' },
-      { call: 'solution(TUNED, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.889, 0.87, 0.844, 0.75, 0.734], "predicted": [1, 1, 1, 1, 1]}, index=[1096, 1000, 1102, 1043, 1107])', name: 'tuned forest' },
-      { call: 'list(solution(LOGREG, X_test).columns)', expect: '["churn_prob", "predicted"]', name: 'column names' },
-      { call: 'list(solution(LOGREG, X_test).index)', expect: '[1000, 1064, 1107, 1096, 1073]', name: 'customer ids as the index' },
-      { call: 'solution(BOOST, X_test)', expect: 'pd.DataFrame({"churn_prob": [0.991, 0.987, 0.981, 0.979, 0.961], "predicted": [1, 1, 1, 1, 1]}, index=[1107, 1096, 1043, 1064, 1102])', name: 'gradient boosting', hidden: true },
-      { call: 'solution(LOGREG, X)', expect: 'pd.DataFrame({"churn_prob": [0.963, 0.946, 0.941, 0.928, 0.918], "predicted": [1, 1, 1, 1, 1]}, index=[1104, 1100, 1038, 1023, 1000])', name: 'every customer', hidden: true }
-    ],
-    hint: 'out.nlargest(5, "churn_prob")',
-    solution: 'import pandas as pd\n\ndef solution(pipe, X_new):\n    proba = pipe.predict_proba(X_new)[:, 1]\n    out = pd.DataFrame({"churn_prob": proba.round(3), "predicted": pipe.predict(X_new)}, index=X_new.index)\n    return out.nlargest(5, "churn_prob")\n',
-    walk: 'nlargest is a sort and a head in one call. This short list is what a retention team acts on.',
-    complexity: 'O(n log n)', capstone: true },
-
-  { topic: 'capstone', id: 'capstone-23', title: 'Capstone: the whole project',
-    idea: 'Glue the steps together: make X and y, split, fit three pipelines, keep the best test AUC.',
-    brief: 'Make X and y from df and split them as the starter says. Fit make_pipe(model) for each starter model. Return the best test ROC AUC, rounded to 3 (float).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n' + IMP3 + '\ndef solution(df):\n    # split: test_size=0.25, random_state=0, stratify=y\n' + MODELDICT + '    # your code here\n    pass\n',
-    setup: MODELS,
-    examples: [{ in: 'solution(df)', out: '0.96' }],
-    tests: [
-      { call: 'solution(df)', expect: '0.96' },
-      { call: 'solution(df.iloc[:100])', expect: '1.0', name: 'first 100 customers' },
-      { call: 'solution(df.iloc[:120])', expect: '0.899', name: 'first 120 customers' },
-      { call: 'solution(df.iloc[-80:])', expect: '0.881', name: 'last 80 customers', hidden: true },
-      { call: 'solution(df.iloc[50:])', expect: '0.963', name: 'last 100 customers', hidden: true }
-    ],
-    hint: 'Store each test AUC in a dict, then take max(aucs.values()).',
-    solution: 'import pandas as pd\nfrom sklearn.model_selection import train_test_split\n' + IMP3 + '\ndef solution(df):\n    X = df.drop(columns="churned")\n    y = df["churned"]\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n' + MODELDICT + '    aucs = {}\n    for name, model in models.items():\n        pipe = make_pipe(model)\n        pipe.fit(X_train, y_train)\n        aucs[name] = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])\n    return round(float(max(aucs.values())), 3)\n',
-    walk: 'This is the whole project in one function. AUC ranks customers well. The cut for who to flag is a separate choice.',
-    complexity: 'O(n * trees)', capstone: true }
+    hint: 'grid = GridSearchCV(pipeline, {"logisticregression__C": [0.1, 1, 10]}, cv=5)',
+    solution: I_SPLIT + I_PIPE + I_LR + I_GRID + '\ndef solution(X, y):\n' + SPLIT_LINE + '    grid = GridSearchCV(make_pipeline(StandardScaler(), LogisticRegression()), {"logisticregression__C": [0.1, 1, 10]}, cv=5)\n    grid.fit(X_train, y_train)\n    score = grid.best_estimator_.score(X_test, y_test)\n    return score\n',
+    walk: 'Split first, tune on train only, test once at the end. That keeps the test score honest.',
+    complexity: 'n/a', capstone: true }
 
   );
 })();
