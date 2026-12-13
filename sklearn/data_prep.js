@@ -1,472 +1,502 @@
-/* scikit-learn Trainer — topic "prep": Preprocessing & pipelines (22 small lessons). */
+/* scikit-learn Trainer — topic "prep": Scalers, encoders & pipelines (24 lessons, one library point each). */
 (function () {
   window.LESSONS = window.LESSONS || [];
 
-  // Shared setup: a small mixed DataFrame (age, income, city, bought), 60 rows, deterministic.
-  var DATA = 'rng = np.random.default_rng(0)\n' +
-    'n = 60\n' +
-    'age = rng.integers(18, 70, size=n)\n' +
-    'income = (rng.normal(50, 15, size=n) * 1000).round(-2)\n' +
-    'city = rng.choice(["Oslo", "Rome", "Lima"], size=n)\n' +
-    'score = age * 0.05 + income / 20000 + (city == "Oslo") * 1.0 + rng.normal(0, 0.5, size=n)\n' +
-    'bought = (score > np.median(score)).astype(int)\n' +
-    'df = pd.DataFrame({"age": age, "income": income, "city": city, "bought": bought})\n' +
-    'Xdf = df.drop(columns="bought")\n' +
-    'X = Xdf[["age", "income"]].to_numpy(dtype=float)\n' +
-    'y = df["bought"].to_numpy()\n' +
+  // Numbers to scale. X: two rows, two columns (mean [2, 20], spread [1, 10]). XB: other data for hidden tests.
+  var NUM = 'from sklearn.preprocessing import StandardScaler, MinMaxScaler\n' +
+    'from sklearn.compose import ColumnTransformer\n' +
+    'X = np.array([[1.0, 10.0], [3.0, 30.0]])\n' +
+    'X_new = np.array([[5.0, 0.0]])\n' +
+    'X_scaled = np.array([[-1.0, -1.0], [1.0, 1.0]])\n' +
+    'ZERO = np.array([[0.0, 0.0]])\n' +
+    'XS = np.array([[2.0], [6.0]])\n' +
+    'X3 = np.array([[0.0], [5.0], [10.0]])\n' +
+    'rng = np.random.default_rng(0)\n' +
+    'XB = rng.normal(50, 10, size=(40, 3))\n' +
+    'XB_new = rng.normal(50, 10, size=(5, 3))\n' +
+    'SCALER = StandardScaler().fit(X)\n' +
+    'SCALER_S = StandardScaler().fit(XS)\n' +
+    'SCALER_B = StandardScaler().fit(XB)\n';
+
+  // Columns of words, ready-made (each inner list is one row).
+  var WORDS = 'from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, LabelEncoder\n' +
+    'colors = [["red"], ["blue"], ["red"]]\n' +
+    'new_colors = [["green"], ["red"]]\n' +
+    'sizes = [["small"], ["large"], ["medium"]]\n' +
+    'pets = ["cat", "dog", "cat"]\n' +
+    'WORDS = [["b"], ["a"], ["c"], ["a"]]\n' +
+    'SHOP = [["red", "S"], ["blue", "M"], ["red", "M"]]\n' +
+    'ENC = OneHotEncoder(sparse_output=False).fit(colors)\n' +
+    'ENC_W = OneHotEncoder(sparse_output=False).fit(WORDS)\n' +
+    'ENC_SHOP = OneHotEncoder(sparse_output=False).fit(SHOP)\n';
+
+  // A tiny two-class problem (big numbers in column 1) plus a bigger one for hidden tests.
+  var PIPE = 'from sklearn.preprocessing import StandardScaler, OneHotEncoder\n' +
+    'from sklearn.pipeline import Pipeline, make_pipeline\n' +
+    'from sklearn.linear_model import LogisticRegression\n' +
+    'from sklearn.datasets import make_classification\n' +
     'from sklearn.model_selection import train_test_split\n' +
-    'Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, random_state=0)\n';
+    'X = np.array([[1, 100], [2, 200], [3, 300], [10, 1000], [11, 1100], [12, 1200]], dtype=float)\n' +
+    'y = np.array([0, 0, 0, 1, 1, 1])\n' +
+    'X_new = np.array([[0.0, 0.0], [20.0, 2000.0]])\n' +
+    'X_test = np.array([[2, 250], [5, 500], [8, 800], [11, 1000]], dtype=float)\n' +
+    'y_test = np.array([0, 0, 0, 1])\n' +
+    'XB, yB = make_classification(n_samples=100, n_features=4, random_state=0)\n' +
+    'XB_train, XB_test, yB_train, yB_test = train_test_split(XB, yB, random_state=0)\n' +
+    'PIPE = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())]).fit(X, y)\n' +
+    'PIPE_B = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())]).fit(XB_train, yB_train)\n';
 
-  // One column of city names as a (n, 1) array, for the encoder lessons.
-  var CITIES = 'C6 = np.array(["Oslo", "Rome", "Lima", "Oslo", "Rome", "Oslo"]).reshape(-1, 1)\n' +
-    'Ccity = df[["city"]].to_numpy()\n';
+  // Words in, words out: does the weather mean we play?
+  var PLAY = 'from sklearn.preprocessing import OneHotEncoder\n' +
+    'from sklearn.pipeline import make_pipeline\n' +
+    'from sklearn.linear_model import LogisticRegression\n' +
+    'weather = [["sun"], ["rain"], ["sun"], ["snow"], ["rain"], ["sun"]]\n' +
+    'play = ["yes", "no", "yes", "no", "no", "yes"]\n' +
+    'new_weather = [["rain"], ["sun"]]\n' +
+    'PETS = [["cat"], ["dog"], ["fish"], ["cat"], ["dog"], ["fish"], ["cat"], ["dog"]]\n' +
+    'PET_Y = [1, 0, 0, 1, 0, 0, 1, 0]\n' +
+    'def REF(words, y, new_words):\n' +
+    '    return make_pipeline(OneHotEncoder(handle_unknown="ignore"), LogisticRegression()).fit(words, y).predict(new_words)\n';
 
-  // Frames with missing values (NaN in numeric and in the string column).
-  var MISSING = 'dfm = df.copy()\n' +
-    'rng2 = np.random.default_rng(1)\n' +
-    'dfm.loc[rng2.choice(n, 6, replace=False), "age"] = np.nan\n' +
-    'dfm.loc[rng2.choice(n, 6, replace=False), "income"] = np.nan\n' +
-    'dfm.loc[rng2.choice(n, 6, replace=False), "city"] = np.nan\n' +
-    'trm, tem = train_test_split(dfm, test_size=0.25, random_state=0)\n';
-
-  // Starter comment: the two-entry ColumnTransformer used in several lessons.
-  var CT_SPEC = '    # ("num", StandardScaler(), ["age", "income"])\n' +
-    '    # ("cat", OneHotEncoder(sparse_output=False), ["city"])\n';
-
-  // Starter comment: the full pipeline with an imputer in each entry.
-  var IMP_SPEC = '    # num: SimpleImputer(strategy="mean"), then StandardScaler(), on ["age", "income"]\n' +
-    '    # cat: SimpleImputer(strategy="most_frequent"), then OneHotEncoder(sparse_output=False), on ["city"]\n' +
-    '    # steps: "prep" (the ColumnTransformer), then "model" (LogisticRegression())\n' +
-    '    # target: the "bought" column\n';
-  var IMP_IMPORTS = 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.linear_model import LogisticRegression\n\n';
-  var IMP_BUILD = '    num = Pipeline([("imp", SimpleImputer(strategy="mean")), ("scale", StandardScaler())])\n' +
-    '    cat = Pipeline([("imp", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(sparse_output=False))])\n' +
-    '    ct = ColumnTransformer([("num", num, ["age", "income"]), ("cat", cat, ["city"])])\n' +
-    '    pipe = Pipeline([("prep", ct), ("model", LogisticRegression())])\n' +
-    '    pipe.fit(df_train.drop(columns="bought"), df_train["bought"])\n';
+  var PIPE_IMPORTS = 'from sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\n';
+  var MAKE_IMPORTS = 'from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\n';
+  var CT_IMPORTS = 'from sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler\n\n';
 
   window.LESSONS.push(
 
-  { topic: 'prep', id: 'prep-01', title: 'StandardScaler: mean 0, spread 1',
-    idea: 'StandardScaler shifts and stretches each column to mean 0 and spread 1. Use StandardScaler().fit_transform(X).',
-    brief: 'Scale X with StandardScaler. Return the column means of the result as a list of floats, rounded to 2.',
+  { topic: 'prep', id: 'prep-01', title: 'StandardScaler',
+    idea: 'StandardScaler is a tool that rescales numbers. You make it and fit it, just like a model.',
+    brief: 'Make a StandardScaler called scaler and fit it on X. Return scaler.',
     fn: 'solution', sig: 'def solution(X)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    # your code here\n    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(np.array([[1., 10.], [2., 20.], [3., 60.]]))', out: '[0.0, 0.0]' }],
+    starter: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    # scaler = ...\n    # fit it on X\n    return scaler\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X)', out: 'StandardScaler()' }],
     tests: [
-      { call: 'solution(np.array([[1., 10.], [2., 20.], [3., 60.]]))', expect: '[0.0, 0.0]' },
-      { call: 'solution(X)', expect: '[0.0, 0.0]', name: 'age and income' },
-      { call: 'solution(X[:, :1])', expect: '[0.0]', name: 'single column' },
-      { call: 'solution(np.column_stack([np.arange(5.), np.ones(5)]))', expect: '[0.0, 0.0]', name: 'constant column' },
-      { call: 'solution(X * 1000 + 5)', expect: '[0.0, 0.0]', name: 'shifted and stretched', hidden: true },
-      { call: 'len(solution(np.ones((4, 3)) * np.array([1., 2., 3.]) + np.arange(4.)[:, None]))', expect: '3', name: 'three columns', hidden: true }
+      { call: 'solution(X)', expect: 'StandardScaler()' },
+      { call: 'hasattr(solution(X), "mean_")', expect: 'True', name: 'it is fitted' },
+      { call: 'solution(X).n_features_in_', expect: '2', name: 'it saw 2 columns' },
+      { call: 'solution(XB).mean_', expect: 'SCALER_B.mean_', name: 'other data', hidden: true },
+      { call: 'solution(X3).n_features_in_', expect: '1', name: 'one column', hidden: true }
     ],
-    hint: 'Xs = StandardScaler().fit_transform(X), then Xs.mean(axis=0)',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    Xs = StandardScaler().fit_transform(X)\n    return [round(float(m), 2) for m in Xs.mean(axis=0)]\n',
-    walk: 'Each value becomes (x - mean) / std, so every column ends with mean 0. A -0.0 counts as 0.0.',
-    complexity: 'O(n * d)' },
+    hint: 'scaler = StandardScaler(), then scaler.fit(X)',
+    solution: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    scaler = StandardScaler()\n    scaler.fit(X)\n    return scaler\n',
+    walk: 'fit looks at X and remembers the numbers it needs. X itself is not changed.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-02', title: 'Fit on train, transform test',
-    idea: 'Call .fit(X_train), then .transform(X_test). Test rows are scaled with the train mean and std.',
-    brief: 'Fit a StandardScaler on X_train only. Transform X_test. Return its column means as a list of floats, rounded to 2.',
-    fn: 'solution', sig: 'def solution(X_train, X_test)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X_train, X_test):\n    # fit on X_train, transform X_test\n    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(np.array([[0.], [10.]]), np.array([[20.]]))', out: '[3.0]' }, { in: 'solution(Xtr, Xte)', out: '[0.34, -0.25]' }],
+  { topic: 'prep', id: 'prep-02', title: 'mean_ holds the means',
+    idea: 'After fit, scaler.mean_ holds the mean of each column: one number per column.',
+    brief: 'scaler is already fitted. Save its column means in a variable called means. Return means.',
+    fn: 'solution', sig: 'def solution(scaler)',
+    starter: 'def solution(scaler):\n    # means = ...\n    return means\n',
+    setup: NUM,
+    examples: [{ in: 'solution(SCALER)', out: '[2.0, 20.0]' }],
     tests: [
-      { call: 'solution(np.array([[0.], [10.]]), np.array([[20.]]))', expect: '[3.0]' },
-      { call: 'solution(Xtr, Xte)', expect: '[0.34, -0.25]', name: 'real split' },
-      { call: 'solution(Xtr, Xtr)', expect: '[0.0, 0.0]', name: 'train on itself is 0' },
-      { call: 'solution(Xtr, Xte) == [0.0, 0.0]', expect: 'False', name: 'test means are not 0' },
-      { call: 'solution(Xte, Xtr)', expect: '[-0.37, 0.33]', name: 'swapped', hidden: true },
-      { call: 'solution(np.array([[1., 100.], [3., 300.]]), np.array([[2., 200.], [4., 400.]]))', expect: '[1.0, 1.0]', name: 'two columns', hidden: true }
+      { call: 'solution(SCALER)', expect: '[2.0, 20.0]' },
+      { call: 'solution(SCALER_S)', expect: '[4.0]', name: 'one column' },
+      { call: 'solution(SCALER_B)', expect: 'SCALER_B.mean_', name: 'other data', hidden: true },
+      { call: 'len(solution(SCALER_B))', expect: '3', name: 'one mean per column', hidden: true }
     ],
-    hint: 'StandardScaler().fit(X_train).transform(X_test)',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X_train, X_test):\n    scaler = StandardScaler().fit(X_train)\n    Xs = scaler.transform(X_test)\n    return [round(float(m), 2) for m in Xs.mean(axis=0)]\n',
-    walk: 'fit stores the train mean and std. transform reuses them, so test means are near 0 but not 0. Never fit on test rows.',
-    complexity: 'O(n * d)' },
+    hint: 'means = scaler.mean_',
+    solution: 'def solution(scaler):\n    means = scaler.mean_\n    return means\n',
+    walk: 'Names that end in _ are learned by fit. mean_ is what the scaler takes away.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-03', title: 'MinMaxScaler squeezes into [0, 1]',
-    idea: 'MinMaxScaler maps each column so its smallest value becomes 0 and its largest becomes 1.',
-    brief: 'Scale X with MinMaxScaler. Return the scaled array (2-D).',
+  { topic: 'prep', id: 'prep-03', title: 'scale_ holds the spread',
+    idea: 'scaler.scale_ holds the spread (standard deviation) of each column.',
+    brief: 'scaler is already fitted. Save its spreads in a variable called spread. Return spread.',
+    fn: 'solution', sig: 'def solution(scaler)',
+    starter: 'def solution(scaler):\n    # spread = ...\n    return spread\n',
+    setup: NUM,
+    examples: [{ in: 'solution(SCALER)', out: '[1.0, 10.0]' }],
+    tests: [
+      { call: 'solution(SCALER)', expect: '[1.0, 10.0]' },
+      { call: 'solution(SCALER_S)', expect: '[2.0]', name: 'one column' },
+      { call: 'solution(SCALER_B)', expect: 'SCALER_B.scale_', name: 'other data', hidden: true },
+      { call: 'len(solution(SCALER_B))', expect: '3', name: 'one spread per column', hidden: true }
+    ],
+    hint: 'spread = scaler.scale_',
+    solution: 'def solution(scaler):\n    spread = scaler.scale_\n    return spread\n',
+    walk: 'The scaler takes away mean_, then divides by scale_.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-04', title: 'transform rescales',
+    idea: 'scaler.transform(X_new) rescales rows with the mean and spread that fit learned.',
+    brief: 'scaler is already fitted. Transform X_new and save it as X_scaled. Return X_scaled.',
+    fn: 'solution', sig: 'def solution(scaler, X_new)',
+    starter: 'def solution(scaler, X_new):\n    # X_scaled = ...\n    return X_scaled\n',
+    setup: NUM,
+    examples: [{ in: 'solution(SCALER, X_new)', out: '[[3.0, -2.0]]' }],
+    tests: [
+      { call: 'solution(SCALER, X_new)', expect: '[[3.0, -2.0]]' },
+      { call: 'solution(SCALER, X)', expect: '[[-1.0, -1.0], [1.0, 1.0]]', name: 'the rows it was fitted on' },
+      { call: 'solution(SCALER_B, XB_new)', expect: 'SCALER_B.transform(XB_new)', name: 'other data', hidden: true },
+      { call: 'solution(SCALER_B, XB_new).shape', expect: '(5, 3)', name: 'same shape as X_new', hidden: true }
+    ],
+    hint: 'X_scaled = scaler.transform(X_new)',
+    solution: 'def solution(scaler, X_new):\n    X_scaled = scaler.transform(X_new)\n    return X_scaled\n',
+    walk: 'Each value becomes (x - mean) / spread. New rows use the numbers from fit.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-05', title: 'fit_transform does both',
+    idea: 'scaler.fit_transform(X) fits and transforms in one step. Use it on the training data.',
+    brief: 'scaler is made for you. Use fit_transform on X and save the result as X_scaled. Return X_scaled.',
     fn: 'solution', sig: 'def solution(X)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    # your code here\n    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(np.array([[-5.], [0.], [5.]]))', out: 'np.array([[0.], [0.5], [1.]])' }],
+    starter: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    scaler = StandardScaler()\n    # X_scaled = ...\n    return X_scaled\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X)', out: '[[-1.0, -1.0], [1.0, 1.0]]' }],
     tests: [
-      { call: 'solution(np.array([[-5.], [0.], [5.]]))', expect: 'np.array([[0.], [0.5], [1.]])' },
-      { call: 'float(solution(X).min())', expect: '0.0', name: 'smallest is 0' },
-      { call: 'float(solution(X).max())', expect: '1.0', name: 'largest is 1' },
-      { call: 'solution(np.array([[7., 3.]]))', expect: 'np.array([[0., 0.]])', name: 'one row' },
-      { call: 'float(solution(X[:, 1:] * -1).max())', expect: '1.0', name: 'negative numbers', hidden: true },
-      { call: 'solution(np.array([[1., 2.], [1., 4.]]))', expect: 'np.array([[0., 0.], [0., 1.]])', name: 'constant column', hidden: true }
+      { call: 'solution(X)', expect: '[[-1.0, -1.0], [1.0, 1.0]]' },
+      { call: 'solution(XS)', expect: '[[-1.0], [1.0]]', name: 'one column' },
+      { call: 'solution(XB)', expect: 'StandardScaler().fit_transform(XB)', name: 'other data', hidden: true },
+      { call: 'solution(XB).shape', expect: '(40, 3)', name: 'same shape as X', hidden: true }
     ],
-    hint: 'Same call as StandardScaler: MinMaxScaler().fit_transform(X)',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    return MinMaxScaler().fit_transform(X)\n',
-    walk: 'Each value becomes (x - min) / (max - min), so every column lands in [0, 1]. Use it when you need a fixed range.',
-    complexity: 'O(n * d)' },
+    hint: 'X_scaled = scaler.fit_transform(X)',
+    solution: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    scaler = StandardScaler()\n    X_scaled = scaler.fit_transform(X)\n    return X_scaled\n',
+    walk: 'It is fit, then transform, in one call. For test data use plain transform.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-04', title: 'RobustScaler ignores outliers',
-    idea: 'RobustScaler centres on the median and divides by the IQR. Outliers barely move those two numbers.',
-    brief: 'X has one column, and its last row is an outlier. Scale X with RobustScaler. Return the last scaled value (float, rounded to 2).',
+  { topic: 'prep', id: 'prep-06', title: 'inverse_transform goes back',
+    idea: 'scaler.inverse_transform undoes the scaling and gives back the old numbers.',
+    brief: 'scaler is already fitted. Undo the scaling of X_scaled and save it as X_back. Return X_back.',
+    fn: 'solution', sig: 'def solution(scaler, X_scaled)',
+    starter: 'def solution(scaler, X_scaled):\n    # X_back = ...\n    return X_back\n',
+    setup: NUM,
+    examples: [{ in: 'solution(SCALER, X_scaled)', out: '[[1.0, 10.0], [3.0, 30.0]]' }],
+    tests: [
+      { call: 'solution(SCALER, X_scaled)', expect: '[[1.0, 10.0], [3.0, 30.0]]' },
+      { call: 'solution(SCALER, ZERO)', expect: '[[2.0, 20.0]]', name: '0 goes back to the mean' },
+      { call: 'solution(SCALER_B, SCALER_B.transform(XB))', expect: 'XB', name: 'a round trip', hidden: true },
+      { call: 'solution(SCALER_B, XB_new)', expect: 'SCALER_B.inverse_transform(XB_new)', name: 'other data', hidden: true }
+    ],
+    hint: 'X_back = scaler.inverse_transform(X_scaled)',
+    solution: 'def solution(scaler, X_scaled):\n    X_back = scaler.inverse_transform(X_scaled)\n    return X_back\n',
+    walk: 'It multiplies by scale_ and adds mean_. Handy to read results in the old units.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-07', title: 'MinMaxScaler: 0 to 1',
+    idea: 'MinMaxScaler squeezes each column into 0 to 1. The smallest value becomes 0.',
+    brief: 'Make a MinMaxScaler called scaler. The fit_transform line is given. Return X_scaled.',
     fn: 'solution', sig: 'def solution(X)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import RobustScaler\n\ndef solution(X):\n    # your code here\n    pass\n',
-    setup: DATA + 'A = np.array([[1.], [2.], [3.], [4.], [5.], [100.]])\nA2 = np.array([[10.], [12.], [11.], [13.], [9.], [-50.]])\nA3 = np.array([[1.], [2.], [3.], [4.], [5.], [6.], [7.], [1000.]])\n',
-    examples: [{ in: 'solution(A)', out: '38.6' }],
+    starter: 'from sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    # scaler = ...\n    X_scaled = scaler.fit_transform(X)\n    return X_scaled\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X3)', out: '[[0.0], [0.5], [1.0]]' }],
     tests: [
-      { call: 'solution(A)', expect: '38.6' },
-      { call: 'solution(A2)', expect: '-24.2', name: 'negative outlier' },
-      { call: 'solution(A) > 10', expect: 'True', name: 'outlier stays far out' },
-      { call: 'solution(A3)', expect: '284.43', name: 'bigger outlier', hidden: true },
-      { call: 'solution(np.array([[0.], [2.], [4.], [6.], [8.]]))', expect: '1.0', name: 'no real outlier', hidden: true }
+      { call: 'solution(X3)', expect: '[[0.0], [0.5], [1.0]]' },
+      { call: 'solution(X)', expect: '[[0.0, 0.0], [1.0, 1.0]]', name: 'two columns' },
+      { call: 'solution(XB)', expect: 'MinMaxScaler().fit_transform(XB)', name: 'other data', hidden: true },
+      { call: 'solution(XB).max()', expect: '1.0', name: 'top value is 1', hidden: true }
     ],
-    hint: 'Xs = RobustScaler().fit_transform(X), then Xs[-1, 0]',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import RobustScaler\n\ndef solution(X):\n    Xs = RobustScaler().fit_transform(X)\n    return round(float(Xs[-1, 0]), 2)\n',
-    walk: 'The median and IQR come from the normal rows, so the outlier stays far out and does not squash the rest.',
-    complexity: 'O(n log n)' },
+    hint: 'scaler = MinMaxScaler()',
+    solution: 'from sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    scaler = MinMaxScaler()\n    X_scaled = scaler.fit_transform(X)\n    return X_scaled\n',
+    walk: 'Each value becomes (x - min) / (max - min), so the biggest value becomes 1.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-05', title: 'OneHotEncoder: a 0/1 column per word',
-    idea: 'OneHotEncoder makes one 0/1 column per distinct word. Each row has a 1 in the column of its word.',
-    brief: 'C is an (n, 1) array of strings. Encode it with OneHotEncoder(sparse_output=False). Return the shape of the result (tuple).',
-    fn: 'solution', sig: 'def solution(C)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C):\n    # your code here\n    pass\n',
-    setup: DATA + CITIES,
-    examples: [{ in: 'solution(C6)', out: '(6, 3)' }],
+  { topic: 'prep', id: 'prep-08', title: 'feature_range',
+    idea: 'MinMaxScaler(feature_range=(-1, 1)) squeezes values into -1 to 1 instead.',
+    brief: 'Make a MinMaxScaler with feature_range=(-1, 1), called scaler. Return X_scaled.',
+    fn: 'solution', sig: 'def solution(X)',
+    starter: 'from sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    # scaler = ...\n    X_scaled = scaler.fit_transform(X)\n    return X_scaled\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X3)', out: '[[-1.0], [0.0], [1.0]]' }],
     tests: [
-      { call: 'solution(C6)', expect: '(6, 3)' },
-      { call: 'solution(np.array([["b"], ["a"], ["b"]]))', expect: '(3, 2)', name: 'two words' },
-      { call: 'solution(Ccity)', expect: '(60, 3)', name: 'whole city column' },
-      { call: 'solution(np.array([["x"]]))', expect: '(1, 1)', name: 'one value', hidden: true },
-      { call: 'solution(np.array([["d"], ["c"], ["b"], ["a"]]))', expect: '(4, 4)', name: 'all different', hidden: true }
+      { call: 'solution(X3)', expect: '[[-1.0], [0.0], [1.0]]' },
+      { call: 'solution(X)', expect: '[[-1.0, -1.0], [1.0, 1.0]]', name: 'two columns' },
+      { call: 'solution(XB)', expect: 'MinMaxScaler(feature_range=(-1, 1)).fit_transform(XB)', name: 'other data', hidden: true },
+      { call: 'solution(XB).min()', expect: '-1.0', name: 'lowest value is -1', hidden: true }
     ],
-    hint: 'OneHotEncoder(sparse_output=False).fit_transform(C).shape',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C):\n    out = OneHotEncoder(sparse_output=False).fit_transform(C)\n    return out.shape\n',
-    walk: 'One row per input row, one column per word. sparse_output=False gives a plain NumPy array.',
-    complexity: 'O(n * k)' },
+    hint: 'scaler = MinMaxScaler(feature_range=(-1, 1))',
+    solution: 'from sklearn.preprocessing import MinMaxScaler\n\ndef solution(X):\n    scaler = MinMaxScaler(feature_range=(-1, 1))\n    X_scaled = scaler.fit_transform(X)\n    return X_scaled\n',
+    walk: 'Settings go inside the brackets when you make the object. The rest stays the same.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-06', title: 'categories_: the words it found',
-    idea: 'After fit, enc.categories_ holds the words the encoder saw: one sorted array per input column.',
-    brief: 'Fit OneHotEncoder(sparse_output=False) on C. Return enc.categories_[0] as a list of str.',
-    fn: 'solution', sig: 'def solution(C)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C):\n    # fit first, then read enc.categories_\n    pass\n',
-    setup: DATA + CITIES,
-    examples: [{ in: 'solution(C6)', out: '["Lima", "Oslo", "Rome"]' }],
+  { topic: 'prep', id: 'prep-09', title: 'OneHotEncoder',
+    idea: 'OneHotEncoder makes one 0/1 column per word. sparse_output=False gives a plain array.',
+    brief: 'Make OneHotEncoder(sparse_output=False) and save it as enc. The fit_transform line is given. Return out.',
+    fn: 'solution', sig: 'def solution(colors)',
+    starter: 'from sklearn.preprocessing import OneHotEncoder\n\ndef solution(colors):\n    # enc = ...\n    out = enc.fit_transform(colors)\n    return out\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(colors)', out: '[[0.0, 1.0], [1.0, 0.0], [0.0, 1.0]]' }],
     tests: [
-      { call: 'solution(C6)', expect: '["Lima", "Oslo", "Rome"]' },
-      { call: 'solution(np.array([["b"], ["a"], ["b"]]))', expect: '["a", "b"]', name: 'sorted, no repeats' },
-      { call: 'solution(Ccity)', expect: '["Lima", "Oslo", "Rome"]', name: 'whole city column' },
-      { call: 'solution(np.array([["x"]]))', expect: '["x"]', name: 'one value', hidden: true },
-      { call: 'all(type(s) is str for s in solution(C6))', expect: 'True', name: 'plain str', hidden: true }
+      { call: 'solution(colors)', expect: '[[0.0, 1.0], [1.0, 0.0], [0.0, 1.0]]' },
+      { call: 'solution(WORDS).shape', expect: '(4, 3)', name: '3 words, 3 columns' },
+      { call: 'solution(WORDS)', expect: 'OneHotEncoder(sparse_output=False).fit_transform(WORDS)', name: 'other words', hidden: true },
+      { call: 'type(solution(colors)).__name__', expect: '"ndarray"', name: 'a plain array', hidden: true }
     ],
-    hint: '[str(c) for c in enc.categories_[0]]',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C):\n    enc = OneHotEncoder(sparse_output=False)\n    enc.fit(C)\n    return [str(c) for c in enc.categories_[0]]\n',
-    walk: 'C has one column, so take [0]. The words are sorted, and that is also the order of the one-hot columns.',
-    complexity: 'O(n log n)' },
+    hint: 'enc = OneHotEncoder(sparse_output=False)',
+    solution: 'from sklearn.preprocessing import OneHotEncoder\n\ndef solution(colors):\n    enc = OneHotEncoder(sparse_output=False)\n    out = enc.fit_transform(colors)\n    return out\n',
+    walk: 'The columns are in A-Z order: blue, then red. A 1 marks the word in that row.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-07', title: 'handle_unknown="ignore"',
-    idea: 'By default, a word not seen in fit raises an error. handle_unknown="ignore" turns it into all zeros.',
-    brief: 'Fit OneHotEncoder(sparse_output=False, handle_unknown="ignore") on C. Return the transformed C_new (2-D array).',
-    fn: 'solution', sig: 'def solution(C, C_new)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C, C_new):\n    # fit on C, transform C_new\n    pass\n',
-    setup: DATA + CITIES + 'Cnew = np.array([["Rome"], ["Paris"]])\n',
-    examples: [{ in: 'solution(C6, Cnew)', out: 'np.array([[0., 0., 1.], [0., 0., 0.]])' }],
+  { topic: 'prep', id: 'prep-10', title: 'categories_ lists the words',
+    idea: 'After fit, enc.categories_ lists the words it found in each column, in A-Z order.',
+    brief: 'enc is already fitted. Save its categories_ in a variable called cats. Return cats.',
+    fn: 'solution', sig: 'def solution(enc)',
+    starter: 'def solution(enc):\n    # cats = ...\n    return cats\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(ENC)', out: '[["blue", "red"]]' }],
     tests: [
-      { call: 'solution(C6, Cnew)', expect: 'np.array([[0., 0., 1.], [0., 0., 0.]])' },
-      { call: 'solution(C6, np.array([["Lima"]]))', expect: 'np.array([[1., 0., 0.]])', name: 'known word' },
-      { call: 'solution(C6, np.array([["Paris"], ["Berlin"]])).sum()', expect: '0.0', name: 'all unknown' },
-      { call: 'solution(C6, C6).shape', expect: '(6, 3)', name: 'shape follows the fit' },
-      { call: 'solution(np.array([["a"], ["b"]]), np.array([["b"], ["c"], ["a"]]))', expect: 'np.array([[0., 1.], [0., 0.], [1., 0.]])', hidden: true }
+      { call: 'solution(ENC)', expect: '[["blue", "red"]]' },
+      { call: 'solution(ENC_W)', expect: '[["a", "b", "c"]]', name: 'other words' },
+      { call: 'len(solution(ENC_SHOP))', expect: '2', name: 'two columns, two lists', hidden: true },
+      { call: 'solution(ENC_SHOP)[1]', expect: '["M", "S"]', name: 'the second column', hidden: true }
     ],
-    hint: 'enc.fit(C), then enc.transform(C_new)',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\n\ndef solution(C, C_new):\n    enc = OneHotEncoder(sparse_output=False, handle_unknown="ignore")\n    enc.fit(C)\n    return enc.transform(C_new)\n',
-    walk: 'A new word like "Paris" has no column, so its row is all zeros, not an error. Useful when new words show up later.',
-    complexity: 'O(n * k)' },
+    hint: 'cats = enc.categories_',
+    solution: 'def solution(enc):\n    cats = enc.categories_\n    return cats\n',
+    walk: 'categories_ is a list with one entry per input column. It tells you the column order.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-08', title: 'OrdinalEncoder: a number per word',
-    idea: 'OrdinalEncoder gives each word a number instead of a column: 0, 1, 2, ... in alphabetical order.',
-    brief: 'Encode C with OrdinalEncoder. The result is (n, 1) floats. Return its column as a list of ints.',
-    fn: 'solution', sig: 'def solution(C)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import OrdinalEncoder\n\ndef solution(C):\n    # the result is (n, 1) floats; take column 0 and make ints\n    pass\n',
-    setup: DATA + 'sizes = np.array(["low", "high", "medium", "low"]).reshape(-1, 1)\n',
-    examples: [{ in: 'solution(sizes)', out: '[1, 0, 2, 1]' }],
+  { topic: 'prep', id: 'prep-11', title: 'get_feature_names_out',
+    idea: 'enc.get_feature_names_out() names each new column, like x0_red: column 0, word red.',
+    brief: 'enc is already fitted. Get the new column names and save them as names. Return names.',
+    fn: 'solution', sig: 'def solution(enc)',
+    starter: 'def solution(enc):\n    # names = ...\n    return names\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(ENC)', out: '["x0_blue", "x0_red"]' }],
     tests: [
-      { call: 'solution(sizes)', expect: '[1, 0, 2, 1]' },
-      { call: 'solution(np.array([["b"], ["a"], ["b"]]))', expect: '[1, 0, 1]', name: 'a is 0, b is 1' },
-      { call: 'solution(np.array([["S"], ["XL"], ["M"], ["L"], ["S"]]))', expect: '[2, 3, 1, 0, 2]', name: 'four words' },
-      { call: 'solution(np.array([["x"]]))', expect: '[0]', name: 'one value', hidden: true },
-      { call: 'type(solution(sizes)[0]) is int', expect: 'True', name: 'plain ints', hidden: true }
+      { call: 'solution(ENC)', expect: '["x0_blue", "x0_red"]' },
+      { call: 'solution(ENC_W)', expect: '["x0_a", "x0_b", "x0_c"]', name: 'other words' },
+      { call: 'solution(ENC_SHOP)', expect: '["x0_blue", "x0_red", "x1_M", "x1_S"]', name: 'two columns', hidden: true },
+      { call: 'len(solution(ENC_SHOP))', expect: '4', name: 'one name per new column', hidden: true }
     ],
-    hint: '[int(c) for c in OrdinalEncoder().fit_transform(C)[:, 0]]',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import OrdinalEncoder\n\ndef solution(C):\n    codes = OrdinalEncoder().fit_transform(C)\n    return [int(c) for c in codes[:, 0]]\n',
-    walk: 'Alphabetical order puts high, low, medium as 0, 1, 2. That order means nothing. The next lesson sets your own.',
-    complexity: 'O(n log n)' },
+    hint: 'names = enc.get_feature_names_out()',
+    solution: 'def solution(enc):\n    names = enc.get_feature_names_out()\n    return names\n',
+    walk: 'It is a method, so it needs brackets. The names match the order of the 0/1 columns.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-09', title: 'OrdinalEncoder with your own order',
-    idea: 'OrdinalEncoder(categories=[order]) lets you pick the codes, e.g. low = 0, medium = 1, high = 2.',
-    brief: 'Encode C with OrdinalEncoder(categories=[order]). Return the codes as a list of ints.',
-    fn: 'solution', sig: 'def solution(C, order)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import OrdinalEncoder\n\ndef solution(C, order):\n    # your code here\n    pass\n',
-    setup: DATA + 'sizes = np.array(["low", "high", "medium", "low"]).reshape(-1, 1)\nshirts = np.array(["S", "XL", "M", "L", "S"]).reshape(-1, 1)\n',
-    examples: [{ in: 'solution(sizes, ["low", "medium", "high"])', out: '[0, 2, 1, 0]' }],
+  { topic: 'prep', id: 'prep-12', title: 'handle_unknown="ignore"',
+    idea: 'A word not seen in fit makes transform fail. handle_unknown="ignore" gives all 0s instead.',
+    brief: 'Make OneHotEncoder with sparse_output=False and handle_unknown="ignore", saved as enc. Return out.',
+    fn: 'solution', sig: 'def solution(colors, new_colors)',
+    starter: 'from sklearn.preprocessing import OneHotEncoder\n\ndef solution(colors, new_colors):\n    # enc = ...\n    enc.fit(colors)\n    out = enc.transform(new_colors)\n    return out\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(colors, new_colors)', out: '[[0.0, 0.0], [0.0, 1.0]]' }],
     tests: [
-      { call: 'solution(sizes, ["low", "medium", "high"])', expect: '[0, 2, 1, 0]' },
-      { call: 'solution(sizes, ["high", "medium", "low"])', expect: '[2, 0, 1, 2]', name: 'reversed order' },
-      { call: 'solution(shirts, ["S", "M", "L", "XL"])', expect: '[0, 3, 1, 2, 0]', name: 'four levels' },
-      { call: 'solution(np.array([["medium"]]), ["low", "medium", "high"])', expect: '[1]', name: 'one value', hidden: true },
-      { call: 'type(solution(sizes, ["low", "medium", "high"])[0]) is int', expect: 'True', name: 'plain ints', hidden: true }
+      { call: 'solution(colors, new_colors)', expect: '[[0.0, 0.0], [0.0, 1.0]]' },
+      { call: 'solution(colors, colors)', expect: '[[0.0, 1.0], [1.0, 0.0], [0.0, 1.0]]', name: 'known words' },
+      { call: 'solution(WORDS, [["z"]])', expect: '[[0.0, 0.0, 0.0]]', name: 'an unknown word', hidden: true },
+      { call: 'solution(WORDS, WORDS)', expect: 'ENC_W.transform(WORDS)', name: 'other words', hidden: true }
     ],
-    hint: 'OrdinalEncoder(categories=[order]).fit_transform(C)[:, 0]',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import OrdinalEncoder\n\ndef solution(C, order):\n    enc = OrdinalEncoder(categories=[order])\n    codes = enc.fit_transform(C)\n    return [int(c) for c in codes[:, 0]]\n',
-    walk: 'A word\'s position in order becomes its code. Use this only when the order means something. If not, use one-hot.',
-    complexity: 'O(n)' },
+    hint: 'enc = OneHotEncoder(sparse_output=False, handle_unknown="ignore")',
+    solution: 'from sklearn.preprocessing import OneHotEncoder\n\ndef solution(colors, new_colors):\n    enc = OneHotEncoder(sparse_output=False, handle_unknown="ignore")\n    enc.fit(colors)\n    out = enc.transform(new_colors)\n    return out\n',
+    walk: 'green was never seen, so its row is all 0s. Real data often has new words.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-10', title: 'SimpleImputer fills NaN with the mean',
-    idea: 'SimpleImputer(strategy="mean") fills each NaN with the mean of its column.',
-    brief: 'A is an (n, 1) float array whose first row is NaN. Fill it with the mean. Return the filled value (float, rounded to 2).',
-    fn: 'solution', sig: 'def solution(A)',
-    starter: 'import numpy as np\nfrom sklearn.impute import SimpleImputer\n\ndef solution(A):\n    # the missing value is always in the first row\n    pass\n',
-    setup: DATA + 'B = np.array([[np.nan], [2.], [4.], [9.]])\nB2 = np.array([[np.nan], [1.5], [2.], [2.5], [10.]])\n',
-    examples: [{ in: 'solution(B)', out: '5.0' }],
+  { topic: 'prep', id: 'prep-13', title: 'OrdinalEncoder',
+    idea: 'OrdinalEncoder turns each word into one number: 0, 1, 2 in A-Z order.',
+    brief: 'Make an OrdinalEncoder and save it as enc. The fit_transform line is given. Return out.',
+    fn: 'solution', sig: 'def solution(sizes)',
+    starter: 'from sklearn.preprocessing import OrdinalEncoder\n\ndef solution(sizes):\n    # enc = ...\n    out = enc.fit_transform(sizes)\n    return out\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(sizes)', out: '[[2.0], [0.0], [1.0]]' }],
     tests: [
-      { call: 'solution(B)', expect: '5.0' },
-      { call: 'solution(B2)', expect: '4.0', name: 'another column' },
-      { call: 'solution(np.array([[np.nan], [7.]]))', expect: '7.0', name: 'one real value' },
-      { call: 'solution(np.array([[np.nan], [1.], [2.]]))', expect: '1.5', name: 'mean is a fraction', hidden: true },
-      { call: 'isinstance(solution(B), float)', expect: 'True', name: 'plain float', hidden: true }
+      { call: 'solution(sizes)', expect: '[[2.0], [0.0], [1.0]]' },
+      { call: 'solution(colors)', expect: '[[1.0], [0.0], [1.0]]', name: 'colors' },
+      { call: 'solution(WORDS)', expect: '[[1.0], [0.0], [2.0], [0.0]]', name: 'other words', hidden: true },
+      { call: 'solution(SHOP)', expect: 'OrdinalEncoder().fit_transform(SHOP)', name: 'two columns', hidden: true }
     ],
-    hint: 'SimpleImputer(strategy="mean").fit_transform(A)[0, 0]',
-    solution: 'import numpy as np\nfrom sklearn.impute import SimpleImputer\n\ndef solution(A):\n    filled = SimpleImputer(strategy="mean").fit_transform(A)\n    return round(float(filled[0, 0]), 2)\n',
-    walk: 'The mean is taken over the real values only, then written into the gap. scikit-learn treats np.nan as missing.',
-    complexity: 'O(n)' },
+    hint: 'enc = OrdinalEncoder()',
+    solution: 'from sklearn.preprocessing import OrdinalEncoder\n\ndef solution(sizes):\n    enc = OrdinalEncoder()\n    out = enc.fit_transform(sizes)\n    return out\n',
+    walk: 'large is 0, medium 1, small 2: A-Z order, not size order. One column stays one column.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-11', title: 'most_frequent works for words',
-    idea: 'strategy="most_frequent" fills a gap with the most common value. Unlike the mean, it works for strings.',
-    brief: 'C is an (n, 1) object array of strings whose first row is NaN. Fill it with "most_frequent". Return the filled value (str).',
-    fn: 'solution', sig: 'def solution(C)',
-    starter: 'import numpy as np\nfrom sklearn.impute import SimpleImputer\n\ndef solution(C):\n    # the missing value is always in the first row\n    pass\n',
-    setup: DATA + 'C1 = np.array([np.nan, "a", "b", "a"], dtype=object).reshape(-1, 1)\nC2 = np.array([np.nan, "Rome", "Oslo", "Oslo", "Oslo", "Rome"], dtype=object).reshape(-1, 1)\nC3 = np.array([np.nan, "b", "a"], dtype=object).reshape(-1, 1)\n',
-    examples: [{ in: 'solution(C1)', out: '"a"' }],
+  { topic: 'prep', id: 'prep-14', title: 'LabelEncoder for y',
+    idea: 'LabelEncoder turns the answer words in y into numbers 0, 1, 2. y is a flat list.',
+    brief: 'Make a LabelEncoder and save it as le. The fit_transform line is given. Return codes.',
+    fn: 'solution', sig: 'def solution(y)',
+    starter: 'from sklearn.preprocessing import LabelEncoder\n\ndef solution(y):\n    # le = ...\n    codes = le.fit_transform(y)\n    return codes\n',
+    setup: WORDS,
+    examples: [{ in: 'solution(pets)', out: '[0, 1, 0]' }],
     tests: [
-      { call: 'solution(C1)', expect: '"a"' },
-      { call: 'solution(C2)', expect: '"Oslo"', name: 'cities' },
-      { call: 'solution(np.array([np.nan, "z"], dtype=object).reshape(-1, 1))', expect: '"z"', name: 'one real value' },
-      { call: 'solution(C3)', expect: '"a"', name: 'tie goes to the smallest', hidden: true },
-      { call: 'type(solution(C1)) is str', expect: 'True', name: 'plain str', hidden: true }
+      { call: 'solution(pets)', expect: '[0, 1, 0]' },
+      { call: 'solution(["no", "yes", "yes"])', expect: '[0, 1, 1]', name: 'no and yes' },
+      { call: 'solution(["b", "c", "a"])', expect: '[1, 2, 0]', name: 'three labels', hidden: true },
+      { call: 'solution(["dog", "dog"])', expect: '[0, 0]', name: 'one label', hidden: true }
     ],
-    hint: 'str(SimpleImputer(strategy="most_frequent").fit_transform(C)[0, 0])',
-    solution: 'import numpy as np\nfrom sklearn.impute import SimpleImputer\n\ndef solution(C):\n    filled = SimpleImputer(strategy="most_frequent").fit_transform(C)\n    return str(filled[0, 0])\n',
-    walk: 'The most common word fills the gap. On a tie, the smallest value wins.',
-    complexity: 'O(n)' },
+    hint: 'le = LabelEncoder()',
+    solution: 'from sklearn.preprocessing import LabelEncoder\n\ndef solution(y):\n    le = LabelEncoder()\n    codes = le.fit_transform(y)\n    return codes\n',
+    walk: 'cat is 0 and dog is 1, in A-Z order. le.classes_ remembers which word is which.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-12', title: 'ColumnTransformer: chosen columns',
-    idea: 'ColumnTransformer applies a transformer to the DataFrame columns you name. The other columns are dropped.',
-    brief: 'Build ColumnTransformer([("num", StandardScaler(), ["age", "income"])]). Fit-transform df. Return the result (2-D array).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(df):\n    # one entry: (name, transformer, list of columns)\n    pass\n',
-    setup: DATA + 'from sklearn.preprocessing import StandardScaler\nexp12 = StandardScaler().fit_transform(X).round(2)\n',
-    examples: [{ in: 'solution(Xdf).shape', out: '(60, 2)' }],
+  { topic: 'prep', id: 'prep-15', title: 'Pipeline: steps in order',
+    idea: 'A Pipeline chains steps. Each step is a ("name", object) pair, run in list order.',
+    brief: 'Make a Pipeline: "scale" is StandardScaler(), then "model" is LogisticRegression(). Save it as pipe.',
+    fn: 'solution', sig: 'def solution()',
+    starter: PIPE_IMPORTS + 'def solution():\n    # pipe = Pipeline([...])\n    return pipe\n',
+    setup: PIPE,
+    examples: [{ in: 'solution()[0]', out: 'StandardScaler()' }],
     tests: [
-      { call: 'solution(Xdf).shape', expect: '(60, 2)' },
-      { call: 'solution(Xdf).round(2)', expect: 'exp12', name: 'same as scaling X by hand' },
-      { call: 'solution(df).shape', expect: '(60, 2)', name: 'city and bought are dropped' },
-      { call: 'solution(Xdf.head(10)).mean(axis=0).round(2)', expect: 'np.array([0., 0.])', name: 'ten rows', hidden: true },
-      { call: 'solution(Xdf.head(1))', expect: 'np.array([[0., 0.]])', name: 'one row', hidden: true }
+      { call: 'solution()[0]', expect: 'StandardScaler()', name: 'step 0' },
+      { call: 'solution()[1]', expect: 'LogisticRegression()', name: 'step 1' },
+      { call: 'list(solution().named_steps)', expect: '["scale", "model"]', name: 'step names' },
+      { call: 'solution()', expect: 'Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])', name: 'the whole pipeline', hidden: true },
+      { call: 'hasattr(solution()[1], "coef_")', expect: 'False', name: 'not fitted yet', hidden: true }
     ],
-    hint: 'ct = ColumnTransformer([...]), then ct.fit_transform(df)',
-    solution: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(df):\n    ct = ColumnTransformer([("num", StandardScaler(), ["age", "income"])])\n    return ct.fit_transform(df)\n',
-    walk: 'Each entry is (name, transformer, columns), and the name is yours to pick. Columns in no entry, like city, are dropped.',
-    complexity: 'O(n * d)' },
+    hint: 'pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])',
+    solution: PIPE_IMPORTS + 'def solution():\n    pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])\n    return pipe\n',
+    walk: 'The pipeline is one object. Data goes through "scale" first, then into "model".',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-13', title: 'ColumnTransformer with two entries',
-    idea: 'A ColumnTransformer can hold several entries. Their outputs are glued side by side.',
-    brief: 'Build a ColumnTransformer with the two entries in the starter. Fit-transform df. Return the shape of the result (tuple).',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(df):\n' + CT_SPEC + '    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(Xdf)', out: '(60, 5)' }],
-    tests: [
-      { call: 'solution(Xdf)', expect: '(60, 5)' },
-      { call: 'solution(Xdf.head(10))', expect: '(10, 5)', name: 'ten rows' },
-      { call: 'solution(Xdf[Xdf["city"] != "Rome"])', expect: '(43, 4)', name: 'only two cities' },
-      { call: 'solution(Xdf[Xdf["city"] == "Oslo"])', expect: '(21, 3)', name: 'one city', hidden: true },
-      { call: 'solution(df)', expect: '(60, 5)', name: 'extra column is dropped', hidden: true }
-    ],
-    hint: 'Put both (name, transformer, columns) tuples in one list.',
-    solution: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(df):\n    ct = ColumnTransformer([\n        ("num", StandardScaler(), ["age", "income"]),\n        ("cat", OneHotEncoder(sparse_output=False), ["city"]),\n    ])\n    return ct.fit_transform(df).shape\n',
-    walk: 'Two scaled columns plus one column per city. Fewer cities in the data means fewer columns.',
-    complexity: 'O(n * d)' },
-
-  { topic: 'prep', id: 'prep-14', title: 'Pipeline: scaler then model',
-    idea: 'A Pipeline runs steps in order. Here: a scaler, then a model.',
-    brief: 'Build Pipeline [("scale", StandardScaler()), ("model", LogisticRegression())]. Fit on train. Return test accuracy, rounded to 2 (float).',
-    fn: 'solution', sig: 'def solution(X_train, y_train, X_test, y_test)',
-    starter: 'import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(X_train, y_train, X_test, y_test):\n    # your code here\n    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(Xtr, ytr, Xte, yte)', out: '0.8' }],
-    tests: [
-      { call: 'solution(Xtr, ytr, Xte, yte)', expect: '0.8' },
-      { call: 'solution(Xtr, ytr, Xtr, ytr)', expect: '0.89', name: 'train accuracy' },
-      { call: 'solution(Xte, yte, Xtr, ytr)', expect: '0.87', name: 'swapped', hidden: true },
-      { call: 'isinstance(solution(Xtr, ytr, Xte, yte), float)', expect: 'True', name: 'returns a float' },
-      { call: 'solution(np.array([[0.], [1.], [2.], [3.]]), np.array([0, 0, 1, 1]), np.array([[-1.], [4.]]), np.array([0, 1]))', expect: '1.0', name: 'tiny data', hidden: true }
-    ],
-    hint: 'pipe.fit(X_train, y_train), then pipe.score(X_test, y_test)',
-    solution: 'import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(X_train, y_train, X_test, y_test):\n    pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])\n    pipe.fit(X_train, y_train)\n    return round(float(pipe.score(X_test, y_test)), 2)\n',
-    walk: 'fit learns the scaling from train rows only. score reuses it on test rows, so nothing leaks.',
-    complexity: 'O(n * d * iterations)' },
-
-  { topic: 'prep', id: 'prep-15', title: 'make_pipeline names the steps',
-    idea: 'make_pipeline(a, b) builds a Pipeline and names each step after its class, in lowercase.',
-    brief: 'steps is a list of estimators. Build make_pipeline(*steps). Return the step names in order (list of str).',
-    fn: 'solution', sig: 'def solution(steps)',
-    starter: 'from sklearn.pipeline import make_pipeline\n\ndef solution(steps):\n    # make_pipeline(*steps) unpacks the list into arguments\n    pass\n',
-    setup: DATA + 'from sklearn.preprocessing import StandardScaler, MinMaxScaler\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.impute import SimpleImputer\n',
-    examples: [{ in: 'solution([StandardScaler(), LogisticRegression()])', out: '["standardscaler", "logisticregression"]' }],
-    tests: [
-      { call: 'solution([StandardScaler(), LogisticRegression()])', expect: '["standardscaler", "logisticregression"]' },
-      { call: 'solution([MinMaxScaler(), KNeighborsClassifier()])', expect: '["minmaxscaler", "kneighborsclassifier"]', name: 'other classes' },
-      { call: 'solution([DecisionTreeClassifier()])', expect: '["decisiontreeclassifier"]', name: 'one step' },
-      { call: 'solution([SimpleImputer(), StandardScaler(), LogisticRegression()])', expect: '["simpleimputer", "standardscaler", "logisticregression"]', name: 'three steps', hidden: true },
-      { call: 'solution([StandardScaler(), StandardScaler()])', expect: '["standardscaler-1", "standardscaler-2"]', name: 'repeated class gets numbered', hidden: true }
-    ],
-    hint: '[name for name, step in make_pipeline(*steps).steps]',
-    solution: 'from sklearn.pipeline import make_pipeline\n\ndef solution(steps):\n    pipe = make_pipeline(*steps)\n    return [name for name, step in pipe.steps]\n',
-    walk: 'pipe.steps is a list of (name, step) pairs. Two steps of the same class get -1 and -2 added.',
-    complexity: 'O(1)' },
-
-  { topic: 'prep', id: 'prep-16', title: 'named_steps: reach inside',
-    idea: 'pipe.named_steps["model"] is the fitted model inside a Pipeline. Read its attributes as usual.',
-    brief: 'Fit Pipeline [("scale", StandardScaler()), ("model", LogisticRegression())] on X, y. Return the shape of the model\'s coef_ (tuple).',
+  { topic: 'prep', id: 'prep-16', title: 'Fit the whole pipeline',
+    idea: 'pipe.fit(X, y) fits each step in turn: the scaler, then the model on scaled X.',
+    brief: 'pipe is made for you. Fit it on X and y. Return pipe.',
     fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: DATA + 'X3 = np.column_stack([X, X[:, 0] * X[:, 1]])\ny3 = pd.Categorical(df["city"]).codes\n',
-    examples: [{ in: 'solution(X, y)', out: '(1, 2)' }],
+    starter: PIPE_IMPORTS + 'def solution(X, y):\n    pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])\n    # fit pipe on X and y\n    return pipe\n',
+    setup: PIPE,
+    examples: [{ in: 'solution(X, y).predict(X_new)', out: '[0, 1]' }],
     tests: [
-      { call: 'solution(X, y)', expect: '(1, 2)' },
-      { call: 'solution(X3, y)', expect: '(1, 3)', name: 'three features' },
-      { call: 'solution(X, y3)', expect: '(3, 2)', name: 'three classes: one row per class' },
-      { call: 'solution(X[:, :1], y)', expect: '(1, 1)', name: 'one feature', hidden: true },
-      { call: 'solution(X3, y3)', expect: '(3, 3)', name: 'three classes, three features', hidden: true }
+      { call: 'solution(X, y).predict(X_new)', expect: '[0, 1]' },
+      { call: 'solution(X, y)[0].mean_', expect: '[6.5, 650.0]', name: 'the scaler is fitted too' },
+      { call: 'hasattr(solution(X, y)[1], "coef_")', expect: 'True', name: 'the model is fitted' },
+      { call: 'solution(XB_train, yB_train).score(XB_test, yB_test)', expect: 'PIPE_B.score(XB_test, yB_test)', name: 'other data', hidden: true }
     ],
-    hint: 'pipe.named_steps["model"].coef_.shape',
-    solution: 'import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(X, y):\n    pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])\n    pipe.fit(X, y)\n    return pipe.named_steps["model"].coef_.shape\n',
-    walk: 'Fitting the pipeline fits every step. coef_ has one row per class (one row if binary) and one column per feature.',
-    complexity: 'O(n * d * iterations)' },
+    hint: 'pipe.fit(X, y)',
+    solution: PIPE_IMPORTS + 'def solution(X, y):\n    pipe = Pipeline([("scale", StandardScaler()), ("model", LogisticRegression())])\n    pipe.fit(X, y)\n    return pipe\n',
+    walk: 'One fit call does it all. You never have to scale X yourself.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-17', title: 'get_feature_names_out: column names',
-    idea: 'A fitted ColumnTransformer names its output columns with get_feature_names_out().',
-    brief: 'Fit the two-entry ColumnTransformer (in the starter) on df. Return get_feature_names_out() as a list of str.',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(df):\n' + CT_SPEC + '    pass\n',
-    setup: DATA,
-    examples: [{ in: 'solution(Xdf)', out: '["num__age", "num__income", "cat__city_Lima", "cat__city_Oslo", "cat__city_Rome"]' }],
+  { topic: 'prep', id: 'prep-17', title: 'pipe.predict',
+    idea: 'pipe.predict(X_new) scales X_new with the fitted scaler, then the model guesses.',
+    brief: 'pipe is already fitted. Predict X_new and save it as preds. Return preds.',
+    fn: 'solution', sig: 'def solution(pipe, X_new)',
+    starter: 'def solution(pipe, X_new):\n    # preds = ...\n    return preds\n',
+    setup: PIPE,
+    examples: [{ in: 'solution(PIPE, X_new)', out: '[0, 1]' }],
     tests: [
-      { call: 'solution(Xdf)', expect: '["num__age", "num__income", "cat__city_Lima", "cat__city_Oslo", "cat__city_Rome"]' },
-      { call: 'solution(Xdf[Xdf["city"] != "Rome"])', expect: '["num__age", "num__income", "cat__city_Lima", "cat__city_Oslo"]', name: 'two cities' },
-      { call: 'len(solution(Xdf))', expect: '5', name: 'one name per output column' },
-      { call: 'solution(Xdf[Xdf["city"] == "Oslo"])', expect: '["num__age", "num__income", "cat__city_Oslo"]', name: 'one city', hidden: true },
-      { call: 'all(type(s) is str for s in solution(Xdf))', expect: 'True', name: 'plain str', hidden: true }
+      { call: 'solution(PIPE, X_new)', expect: '[0, 1]' },
+      { call: 'solution(PIPE, X_test)', expect: '[0, 0, 1, 1]', name: 'four rows' },
+      { call: 'solution(PIPE_B, XB_test)', expect: 'PIPE_B.predict(XB_test)', name: 'other data', hidden: true },
+      { call: 'len(solution(PIPE_B, XB_test))', expect: '25', name: 'one guess per row', hidden: true }
     ],
-    hint: '[str(s) for s in ct.get_feature_names_out()]',
-    solution: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\n\ndef solution(df):\n    ct = ColumnTransformer([\n        ("num", StandardScaler(), ["age", "income"]),\n        ("cat", OneHotEncoder(sparse_output=False), ["city"]),\n    ])\n    ct.fit(df)\n    return [str(s) for s in ct.get_feature_names_out()]\n',
-    walk: 'Each name is "entry__column", and one-hot adds "_word". Fit first, because the words come from the data.',
-    complexity: 'O(n * d)' },
+    hint: 'preds = pipe.predict(X_new)',
+    solution: 'def solution(pipe, X_new):\n    preds = pipe.predict(X_new)\n    return preds\n',
+    walk: 'Each step transforms the rows, then the last step predicts. Same call as a model.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-18', title: 'FunctionTransformer: any function',
-    idea: 'FunctionTransformer(func) wraps a plain function, like np.log1p, as a transformer.',
-    brief: 'Transform X with FunctionTransformer(np.log1p). Return the result (2-D array).',
+  { topic: 'prep', id: 'prep-18', title: 'pipe.score',
+    idea: 'pipe.score(X_test, y_test) gives the accuracy: the share of right guesses.',
+    brief: 'pipe is already fitted. Score it on X_test and y_test and save it as acc. Return acc.',
+    fn: 'solution', sig: 'def solution(pipe, X_test, y_test)',
+    starter: 'def solution(pipe, X_test, y_test):\n    # acc = ...\n    return acc\n',
+    setup: PIPE,
+    examples: [{ in: 'solution(PIPE, X_test, y_test)', out: '0.75' }],
+    tests: [
+      { call: 'solution(PIPE, X_test, y_test)', expect: '0.75' },
+      { call: 'solution(PIPE, X, y)', expect: '1.0', name: 'the training rows' },
+      { call: 'solution(PIPE_B, XB_test, yB_test)', expect: 'PIPE_B.score(XB_test, yB_test)', name: 'other data', hidden: true },
+      { call: 'solution(PIPE_B, XB_train, yB_train)', expect: 'PIPE_B.score(XB_train, yB_train)', name: 'other training rows', hidden: true }
+    ],
+    hint: 'acc = pipe.score(X_test, y_test)',
+    solution: 'def solution(pipe, X_test, y_test):\n    acc = pipe.score(X_test, y_test)\n    return acc\n',
+    walk: '3 of the 4 test rows are right, so the score is 0.75.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-19', title: 'make_pipeline',
+    idea: 'make_pipeline(A, B) builds a Pipeline and names the steps for you, in lower case.',
+    brief: 'Use make_pipeline with StandardScaler() and LogisticRegression(). Save it as pipe. Return pipe.',
+    fn: 'solution', sig: 'def solution()',
+    starter: MAKE_IMPORTS + 'def solution():\n    # pipe = ...\n    return pipe\n',
+    setup: PIPE,
+    examples: [{ in: 'solution()[0]', out: 'StandardScaler()' }],
+    tests: [
+      { call: 'solution()[0]', expect: 'StandardScaler()', name: 'step 0' },
+      { call: 'list(solution().named_steps)', expect: '["standardscaler", "logisticregression"]', name: 'step names' },
+      { call: 'solution()', expect: 'make_pipeline(StandardScaler(), LogisticRegression())', name: 'the whole pipeline', hidden: true },
+      { call: 'len(solution().steps)', expect: '2', name: 'two steps', hidden: true }
+    ],
+    hint: 'pipe = make_pipeline(StandardScaler(), LogisticRegression())',
+    solution: MAKE_IMPORTS + 'def solution():\n    pipe = make_pipeline(StandardScaler(), LogisticRegression())\n    return pipe\n',
+    walk: 'No names to type. Each step is named after its class, in lower case.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-20', title: 'named_steps picks a step',
+    idea: 'pipe.named_steps["scale"] gives back the step called "scale", already fitted.',
+    brief: 'pipe is already fitted. Get its "scale" step and save it as scaler. Return scaler.',
+    fn: 'solution', sig: 'def solution(pipe)',
+    starter: 'def solution(pipe):\n    # scaler = ...\n    return scaler\n',
+    setup: PIPE,
+    examples: [{ in: 'solution(PIPE)', out: 'StandardScaler()' }],
+    tests: [
+      { call: 'solution(PIPE)', expect: 'StandardScaler()' },
+      { call: 'solution(PIPE).mean_', expect: '[6.5, 650.0]', name: 'it is fitted' },
+      { call: 'solution(PIPE_B) is PIPE_B[0]', expect: 'True', name: 'the step itself', hidden: true },
+      { call: 'solution(PIPE_B).scale_', expect: 'PIPE_B[0].scale_', name: 'other pipeline', hidden: true }
+    ],
+    hint: 'scaler = pipe.named_steps["scale"]',
+    solution: 'def solution(pipe):\n    scaler = pipe.named_steps["scale"]\n    return scaler\n',
+    walk: 'Use it to look inside a fitted pipeline, for example at mean_ or coef_.',
+    complexity: 'n/a' },
+
+  { topic: 'prep', id: 'prep-21', title: 'ColumnTransformer',
+    idea: 'ColumnTransformer runs a step on chosen columns only. Columns not listed are dropped.',
+    brief: 'Make a ColumnTransformer called ct with one entry: "scale", StandardScaler(), column [0]. Return out.',
     fn: 'solution', sig: 'def solution(X)',
-    starter: 'import numpy as np\nfrom sklearn.preprocessing import FunctionTransformer\n\ndef solution(X):\n    # your code here\n    pass\n',
-    setup: DATA + 'E = np.array([[0.], [np.e - 1]])\nE2 = np.array([[np.e ** 2 - 1]])\n',
-    examples: [{ in: 'solution(E).round(2)', out: 'np.array([[0.], [1.]])' }],
+    starter: CT_IMPORTS + 'def solution(X):\n    # ct = ColumnTransformer([...])\n    out = ct.fit_transform(X)\n    return out\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X)', out: '[[-1.0], [1.0]]' }],
     tests: [
-      { call: 'solution(E).round(2)', expect: 'np.array([[0.], [1.]])' },
-      { call: 'solution(X)', expect: 'np.log1p(X)', name: 'age and income' },
-      { call: 'solution(X).shape', expect: '(60, 2)', name: 'shape is kept' },
-      { call: 'solution(np.zeros((3, 2)))', expect: 'np.zeros((3, 2))', name: 'zeros stay zeros', hidden: true },
-      { call: 'solution(E2).round(2)', expect: 'np.array([[2.]])', name: 'e squared minus 1 gives 2', hidden: true }
+      { call: 'solution(X)', expect: '[[-1.0], [1.0]]' },
+      { call: 'solution(XS)', expect: '[[-1.0], [1.0]]', name: 'one column' },
+      { call: 'solution(XB)', expect: 'StandardScaler().fit_transform(XB[:, :1])', name: 'other data', hidden: true },
+      { call: 'solution(XB).shape', expect: '(40, 1)', name: 'only column 0 comes out', hidden: true }
     ],
-    hint: 'Same fit_transform call as a scaler.',
-    solution: 'import numpy as np\nfrom sklearn.preprocessing import FunctionTransformer\n\ndef solution(X):\n    return FunctionTransformer(np.log1p).fit_transform(X)\n',
-    walk: 'It has nothing to learn. transform just calls the function on X, so it can sit in a pipeline like a scaler.',
-    complexity: 'O(n * d)' },
+    hint: 'ct = ColumnTransformer([("scale", StandardScaler(), [0])])',
+    solution: CT_IMPORTS + 'def solution(X):\n    ct = ColumnTransformer([("scale", StandardScaler(), [0])])\n    out = ct.fit_transform(X)\n    return out\n',
+    walk: 'Each entry is (name, step, columns). Only column 0 comes out, scaled.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-19', title: 'A Pipeline as a ColumnTransformer entry',
-    idea: 'A ColumnTransformer entry can be a Pipeline. Then one entry can run an imputer, then a scaler.',
-    brief: 'One entry, "num", on ["age", "income"]: a Pipeline of SimpleImputer(strategy="mean"), then StandardScaler. Fit-transform df. Return the 2-D array.',
-    fn: 'solution', sig: 'def solution(df)',
-    starter: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.impute import SimpleImputer\n\ndef solution(df):\n    # num = Pipeline([...]); then put num in the ColumnTransformer entry\n    pass\n',
-    setup: DATA + MISSING + 'from sklearn.preprocessing import StandardScaler\nnum_m = dfm[["age", "income"]]\nexp19 = StandardScaler().fit_transform(num_m.fillna(num_m.mean()).to_numpy(dtype=float))\nexp12 = StandardScaler().fit_transform(X).round(2)\n',
-    examples: [{ in: 'solution(dfm).shape', out: '(60, 2)' }],
+  { topic: 'prep', id: 'prep-22', title: 'remainder="passthrough"',
+    idea: 'remainder="passthrough" keeps the columns you did not list, unchanged, at the end.',
+    brief: 'Make the same ct, but keep the other columns with remainder="passthrough". Return out.',
+    fn: 'solution', sig: 'def solution(X)',
+    starter: CT_IMPORTS + 'def solution(X):\n    # ct = ColumnTransformer([...], ...)\n    out = ct.fit_transform(X)\n    return out\n',
+    setup: NUM,
+    examples: [{ in: 'solution(X)', out: '[[-1.0, 10.0], [1.0, 30.0]]' }],
     tests: [
-      { call: 'solution(dfm).shape', expect: '(60, 2)' },
-      { call: 'int(np.isnan(solution(dfm)).sum())', expect: '0', name: 'no NaN left' },
-      { call: 'solution(dfm).mean(axis=0).round(2)', expect: 'np.array([0., 0.])', name: 'centred' },
-      { call: 'solution(dfm)', expect: 'exp19', name: 'same as fill then scale by hand', hidden: true },
-      { call: 'solution(Xdf).round(2)', expect: 'exp12', name: 'no NaN at all', hidden: true }
+      { call: 'solution(X)', expect: '[[-1.0, 10.0], [1.0, 30.0]]' },
+      { call: 'solution(XS)', expect: '[[-1.0], [1.0]]', name: 'nothing else to keep' },
+      { call: 'solution(XB).shape', expect: '(40, 3)', name: 'all 3 columns come out', hidden: true },
+      { call: 'solution(XB)', expect: 'ColumnTransformer([("scale", StandardScaler(), [0])], remainder="passthrough").fit_transform(XB)', name: 'other data', hidden: true }
     ],
-    hint: 'ColumnTransformer([("num", num, ["age", "income"])])',
-    solution: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.impute import SimpleImputer\n\ndef solution(df):\n    num = Pipeline([("imp", SimpleImputer(strategy="mean")), ("scale", StandardScaler())])\n    ct = ColumnTransformer([("num", num, ["age", "income"])])\n    return ct.fit_transform(df)\n',
-    walk: 'The inner Pipeline runs on just its columns: fill the gaps, then scale. This is how real preprocessing is built.',
-    complexity: 'O(n * d)' },
+    hint: 'ct = ColumnTransformer([("scale", StandardScaler(), [0])], remainder="passthrough")',
+    solution: CT_IMPORTS + 'def solution(X):\n    ct = ColumnTransformer([("scale", StandardScaler(), [0])], remainder="passthrough")\n    out = ct.fit_transform(X)\n    return out\n',
+    walk: 'Column 0 is scaled; column 1 is kept as it was. The default remainder="drop" loses it.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-20', title: 'Full pipeline on a mixed DataFrame',
-    idea: 'A ColumnTransformer can be the first step of a Pipeline. Then the pipeline takes a raw DataFrame.',
-    brief: 'Build Pipeline [("prep", ct), ("model", LogisticRegression())], with ct from the starter. Fit on df_train. Return test accuracy (float, rounded to 2).',
-    fn: 'solution', sig: 'def solution(df_train, df_test)',
-    starter: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(df_train, df_test):\n    # ct entries:\n' + CT_SPEC + '    # target: the "bought" column\n    pass\n',
-    setup: DATA + 'tr, te = train_test_split(df, test_size=0.25, random_state=0)\ntr1, te1 = train_test_split(df, test_size=0.25, random_state=1)\n',
-    examples: [{ in: 'solution(tr, te)', out: '0.87' }],
+  { topic: 'prep', id: 'prep-23', title: 'Capstone: scale, fit, score', capstone: true,
+    idea: 'Put it together: make a pipeline, fit it on the training rows, score it on the test rows.',
+    brief: 'Make a StandardScaler + LogisticRegression pipeline, fit it on X and y, score it on X_test and y_test. Return acc.',
+    fn: 'solution', sig: 'def solution(X, y, X_test, y_test)',
+    starter: MAKE_IMPORTS + 'def solution(X, y, X_test, y_test):\n    # pipe = make_pipeline(...)\n    # fit pipe on X and y\n    # acc = score on X_test and y_test\n    return acc\n',
+    setup: PIPE,
+    examples: [{ in: 'solution(X, y, X_test, y_test)', out: '0.75' }],
     tests: [
-      { call: 'solution(tr, te)', expect: '0.87' },
-      { call: 'solution(tr, tr)', expect: '0.93', name: 'train accuracy' },
-      { call: 'solution(tr1, te1)', expect: '0.93', name: 'another split', hidden: true },
-      { call: 'isinstance(solution(tr, te), float)', expect: 'True', name: 'returns a float' },
-      { call: 'solution(tr, te.head(1)) in (0.0, 1.0)', expect: 'True', name: 'single test row', hidden: true }
+      { call: 'solution(X, y, X_test, y_test)', expect: '0.75' },
+      { call: 'solution(X, y, X, y)', expect: '1.0', name: 'score on the training rows' },
+      { call: 'solution(XB_train, yB_train, XB_test, yB_test)', expect: 'PIPE_B.score(XB_test, yB_test)', name: 'other data', hidden: true },
+      { call: 'solution(XB_test, yB_test, XB_train, yB_train)', expect: 'make_pipeline(StandardScaler(), LogisticRegression()).fit(XB_test, yB_test).score(XB_train, yB_train)', name: 'swapped rows', hidden: true }
     ],
-    hint: 'pipe.fit(df_train.drop(columns="bought"), df_train["bought"])',
-    solution: 'import numpy as np\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler, OneHotEncoder\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(df_train, df_test):\n    ct = ColumnTransformer([\n        ("num", StandardScaler(), ["age", "income"]),\n        ("cat", OneHotEncoder(sparse_output=False), ["city"]),\n    ])\n    pipe = Pipeline([("prep", ct), ("model", LogisticRegression())])\n    pipe.fit(df_train.drop(columns="bought"), df_train["bought"])\n    return round(float(pipe.score(df_test.drop(columns="bought"), df_test["bought"])), 2)\n',
-    walk: 'ct picks columns by name, so the pipeline takes the DataFrame as is. score reuses the train-fitted prep on the test rows.',
-    complexity: 'O(n * d * iterations)' },
+    hint: 'pipe = make_pipeline(StandardScaler(), LogisticRegression())',
+    solution: MAKE_IMPORTS + 'def solution(X, y, X_test, y_test):\n    pipe = make_pipeline(StandardScaler(), LogisticRegression())\n    pipe.fit(X, y)\n    acc = pipe.score(X_test, y_test)\n    return acc\n',
+    walk: 'Fit on train, score on test. The pipeline scales the test rows with the train numbers.',
+    complexity: 'n/a' },
 
-  { topic: 'prep', id: 'prep-21', title: 'Capstone: pipeline with imputation',
-    idea: 'Real data has gaps. Give each ColumnTransformer entry its own imputer before the scaler or encoder.',
-    brief: 'Build the pipeline in the starter: an imputer in each entry, then LogisticRegression. Fit on df_train. Return test accuracy (float, rounded to 2).',
-    fn: 'solution', sig: 'def solution(df_train, df_test)',
-    starter: IMP_IMPORTS + 'def solution(df_train, df_test):\n' + IMP_SPEC + '    pass\n',
-    setup: DATA + MISSING + 'tr, te = train_test_split(df, test_size=0.25, random_state=0)\n',
-    examples: [{ in: 'solution(trm, tem)', out: '0.93' }],
+  { topic: 'prep', id: 'prep-24', title: 'Capstone: words in a pipeline', capstone: true,
+    idea: 'A pipeline can start with an encoder, so the model learns straight from words.',
+    brief: 'Pipeline: OneHotEncoder(handle_unknown="ignore"), then LogisticRegression(). Fit on words, y. Predict new_words.',
+    fn: 'solution', sig: 'def solution(words, y, new_words)',
+    starter: 'from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(words, y, new_words):\n    # pipe = make_pipeline(...)\n    # fit pipe on words and y\n    # preds = predict new_words\n    return preds\n',
+    setup: PLAY,
+    examples: [{ in: 'solution(weather, play, new_weather)', out: '["no", "yes"]' }],
     tests: [
-      { call: 'solution(trm, tem)', expect: '0.93' },
-      { call: 'solution(trm, trm)', expect: '0.89', name: 'train accuracy' },
-      { call: 'solution(tr, te)', expect: '0.87', name: 'no missing values at all', hidden: true },
-      { call: 'isinstance(solution(trm, tem), float)', expect: 'True', name: 'returns a float' },
-      { call: 'solution(trm, tem.head(1)) in (0.0, 1.0)', expect: 'True', name: 'single test row', hidden: true }
+      { call: 'solution(weather, play, new_weather)', expect: '["no", "yes"]' },
+      { call: 'solution(weather, play, weather)', expect: '["yes", "no", "yes", "no", "no", "yes"]', name: 'the training rows' },
+      { call: 'solution(weather, play, [["fog"]])', expect: 'REF(weather, play, [["fog"]])', name: 'an unknown word', hidden: true },
+      { call: 'solution(PETS, PET_Y, PETS)', expect: 'REF(PETS, PET_Y, PETS)', name: 'other words', hidden: true }
     ],
-    hint: 'Each entry is a Pipeline: an imputer, then the scaler or encoder.',
-    solution: IMP_IMPORTS + 'def solution(df_train, df_test):\n' + IMP_BUILD + '    acc = pipe.score(df_test.drop(columns="bought"), df_test["bought"])\n    return round(float(acc), 2)\n',
-    walk: 'The imputers learn their fill values on the train rows and reuse them on the test rows, so gaps never cause an error.',
-    complexity: 'O(n * d * iterations)', capstone: true },
-
-  { topic: 'prep', id: 'prep-22', title: 'Capstone: count the model inputs',
-    idea: 'Reach the "prep" step of a fitted pipeline and count the columns it hands to the model.',
-    brief: 'Build the imputing pipeline in the starter and fit it on df_train. Return how many columns the "prep" step outputs (int).',
-    fn: 'solution', sig: 'def solution(df_train)',
-    starter: IMP_IMPORTS + 'def solution(df_train):\n' + IMP_SPEC + '    pass\n',
-    setup: DATA + MISSING + 'tr, te = train_test_split(df, test_size=0.25, random_state=0)\n',
-    examples: [{ in: 'solution(trm)', out: '5' }],
-    tests: [
-      { call: 'solution(trm)', expect: '5' },
-      { call: 'solution(trm[trm["city"] != "Rome"])', expect: '4', name: 'two cities and some NaN' },
-      { call: 'solution(tr)', expect: '5', name: 'no missing values at all' },
-      { call: 'solution(trm[(trm["city"] == "Oslo") | trm["city"].isna()])', expect: '3', name: 'one city and some NaN', hidden: true },
-      { call: 'type(solution(trm)) is int', expect: 'True', name: 'plain int', hidden: true }
-    ],
-    hint: 'len(pipe.named_steps["prep"].get_feature_names_out())',
-    solution: IMP_IMPORTS + 'def solution(df_train):\n' + IMP_BUILD + '    return len(pipe.named_steps["prep"].get_feature_names_out())\n',
-    walk: 'The model sees 2 scaled columns plus one per city. The imputer fills NaN cities first, so NaN never gets a column.',
-    complexity: 'O(n * d * iterations)', capstone: true }
+    hint: 'pipe = make_pipeline(OneHotEncoder(handle_unknown="ignore"), LogisticRegression())',
+    solution: 'from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.linear_model import LogisticRegression\n\ndef solution(words, y, new_words):\n    pipe = make_pipeline(OneHotEncoder(handle_unknown="ignore"), LogisticRegression())\n    pipe.fit(words, y)\n    preds = pipe.predict(new_words)\n    return preds\n',
+    walk: 'The encoder turns words into 0/1 columns inside the pipeline. The model never sees words.',
+    complexity: 'n/a' }
 
   );
 })();
