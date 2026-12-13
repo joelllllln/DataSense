@@ -1,403 +1,362 @@
-/* scikit-learn Trainer — topic "flow": The fit / predict workflow (20 lessons, one small step each). */
+/* scikit-learn Trainer - topic "flow": train and test (17 lessons, one small library point each). */
 (function () {
   window.LESSONS = window.LESSONS || [];
-  // Shared inputs, built once per lesson before the learner's code runs (np, pd and sklearn are pre-imported).
-  // make_regression / make_classification with a fixed random_state give the same rows on every platform.
-  var BASE = 'from sklearn.datasets import make_regression, make_classification\n' +
-    'X4 = np.array([[1], [2], [3], [4]])\n' +
-    'y4 = np.array([2, 4, 6, 8])\n' +
-    'XR, yR = make_regression(n_samples=100, n_features=3, noise=10.0, random_state=0)\n' +
-    'XR2, yR2 = make_regression(n_samples=60, n_features=1, noise=20.0, random_state=1)\n' +
-    'XC, yC = make_classification(n_samples=200, n_features=4, n_informative=2, n_redundant=0, class_sep=2.0, random_state=0)\n' +
-    'XI, yI = make_classification(n_samples=200, n_features=4, n_informative=2, n_redundant=0, weights=[0.7, 0.3], class_sep=2.0, random_state=5)\n' +
-    'XS = np.array([[0], [1], [2], [10], [11], [12]])\n' +
-    'yS = np.array([0, 0, 0, 1, 1, 1])\n' +
-    'XP = np.arange(40).reshape(-1, 1)\n' +
-    'yP = (np.arange(40) >= 20).astype(int)\n' +
-    'X3 = np.arange(160).reshape(-1, 1)\n' +
-    'y3 = np.repeat([0, 1, 2], [80, 40, 40])\n';
-  // A fitted classifier for the lessons that compare predictions on 200 rows (same solver, same machine, so exact).
-  var CLF = 'LRC = linear_model.LogisticRegression(max_iter=1000).fit(XC, yC)\n' +
-    'PRED_C = LRC.predict(XC)\n' +
-    'PROBA_C = LRC.predict_proba(XC)[:, 1].round(3)\n';
-  // String-label versions of the same targets.
-  var STR = 'yS_str = np.array(["dog", "dog", "dog", "cat", "cat", "cat"])\n' +
-    'yC_str = np.where(yC == 1, "yes", "no")\n' +
-    'X9 = np.arange(9).reshape(-1, 1)\n' +
-    'y9 = np.array(["b", "b", "b", "a", "a", "a", "c", "c", "c"])\n';
+  // Ready-made data, built once per lesson before the learner's code runs (np, pd and sklearn are pre-imported).
+  // The learner only sees the short names: X, y, X_new. The rest is for hidden tests.
+  // SPLIT: 10 rows, X is 0..9 and y is ten times X. With random_state=0 the test rows are 2, 8 and 4.
+  var SPLIT = 'from sklearn.model_selection import train_test_split\n' +
+    'from sklearn.linear_model import LinearRegression\n' +
+    'from sklearn.dummy import DummyRegressor\n' +
+    'from sklearn.datasets import make_regression\n' +
+    'X = np.arange(10).reshape(-1, 1)\n' +
+    'y = np.arange(10) * 10\n' +
+    'X_new = np.array([[0], [100]])\n' +
+    'XR, yR = make_regression(n_samples=40, n_features=2, noise=20.0, random_state=0)\n' +
+    'XR_TRAIN, XR_TEST, YR_TRAIN, YR_TEST = train_test_split(XR, yR, random_state=0)\n' +
+    'LR_R = LinearRegression().fit(XR_TRAIN, YR_TRAIN)\n';
+  // STRAT: 20 rows, 4 of them "yes" (20%). XB/yB: 200 rows, 40 of them 1.
+  var STRAT = 'from sklearn.model_selection import train_test_split\n' +
+    'X = np.arange(20).reshape(-1, 1)\n' +
+    'y = np.array(["no"] * 16 + ["yes"] * 4)\n' +
+    'XB = np.arange(200).reshape(-1, 1)\n' +
+    'yB = np.array([0] * 160 + [1] * 40)\n';
+  // CLF: 20 rows, "yes" from 12 up, plus one odd "yes" at 1. With random_state=0 the test rows are 18, 1, 19, 8, 10:
+  // LogisticRegression scores 1.0 on train and 0.8 on test (it misses the odd row); the most_frequent dummy scores 0.4.
+  var CLF = 'from sklearn.model_selection import train_test_split\n' +
+    'from sklearn.linear_model import LogisticRegression\n' +
+    'from sklearn.metrics import accuracy_score\n' +
+    'from sklearn.dummy import DummyClassifier\n' +
+    'from sklearn.datasets import make_classification\n' +
+    'X = np.arange(20).reshape(-1, 1)\n' +
+    'y = np.array(["no", "yes"] + ["no"] * 10 + ["yes"] * 8)\n' +
+    'X_new = np.array([[0], [19]])\n' +
+    'XC, yC = make_classification(n_samples=100, n_features=4, n_informative=2, n_redundant=0, class_sep=0.8, random_state=1)\n' +
+    'XD, yD = make_classification(n_samples=100, n_features=4, n_informative=2, n_redundant=0, class_sep=0.8, random_state=4)\n' +
+    '_c = train_test_split(XC, yC, random_state=0)\n' +
+    '_d = train_test_split(XD, yD, random_state=0)\n' +
+    'LR_C = LogisticRegression().fit(_c[0], _c[2])\n' +
+    'LR_D = LogisticRegression().fit(_d[0], _d[2])\n' +
+    'TEST_C, TRAIN_C = LR_C.score(_c[1], _c[3]), LR_C.score(_c[0], _c[2])\n' +
+    'TEST_D, TRAIN_D = LR_D.score(_d[1], _d[3]), LR_D.score(_d[0], _d[2])\n' +
+    'BASE_C = DummyClassifier(strategy="most_frequent").fit(_c[0], _c[2]).score(_c[1], _c[3])\n' +
+    'BASE_D = DummyClassifier(strategy="most_frequent").fit(_d[0], _d[2]).score(_d[1], _d[3])\n' +
+    '_c2 = train_test_split(XC, yC, test_size=0.2, random_state=0)\n' +
+    '_d2 = train_test_split(XD, yD, test_size=0.2, random_state=0)\n' +
+    'TEST_C2 = LogisticRegression().fit(_c2[0], _c2[2]).score(_c2[1], _c2[3])\n' +
+    'TEST_D2 = LogisticRegression().fit(_d2[0], _d2[2]).score(_d2[1], _d2[3])\n';
+  var IMP_SPLIT = 'from sklearn.model_selection import train_test_split\n\n';
+  var SPLIT_LINE = '    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\n';
+  var IMP_LR = 'from sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LinearRegression\n\n';
+  var IMP_LOG = 'from sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\n\n';
+  var IMP_ACC = 'from sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import accuracy_score\n\n';
+  var IMP_DUM = 'from sklearn.model_selection import train_test_split\nfrom sklearn.dummy import DummyClassifier\n\n';
   window.LESSONS.push(
 
-  { topic: 'flow', id: 'flow-01', title: 'Teach a model with fit',
-    idea: 'model.fit(X, y) teaches the model from the rows of X and the answers in y.',
-    brief: 'Make a LinearRegression and fit it on X and y. Return type(model).__name__ (a string).', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X4, y4)', out: '"LinearRegression"' }],
+  { topic: 'flow', id: 'flow-01', title: 'train_test_split',
+    idea: 'train_test_split(X, y) cuts the rows into four parts: X_train, X_test, y_train, y_test.',
+    brief: 'Split X and y with train_test_split. Return X_test, the test rows of X.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return X_test\n',
+    setup: SPLIT,
+    examples: [{ in: 'len(solution(X, y))', out: '3' }],
     tests: [
-      { call: 'solution(X4, y4)', expect: '"LinearRegression"' },
-      { call: 'solution(XR, yR)', expect: '"LinearRegression"', name: '100 rows, 3 features' },
-      { call: 'type(solution(X4, y4)).__name__', expect: '"str"', name: 'returns a string' },
-      { call: 'solution(X4, [2, 4, 6, 8])', expect: '"LinearRegression"', name: 'y as a list' },
-      { call: 'solution(XR2, yR2)', expect: '"LinearRegression"', name: 'one feature', hidden: true }
+      { call: 'len(solution(X, y))', expect: '3', name: 'a quarter of 10 rows, rounded up' },
+      { call: 'solution(X, y).shape', expect: '(3, 1)', name: 'still a table' },
+      { call: 'len(solution(XR, yR))', expect: '10', name: 'a quarter of 40 rows', hidden: true },
+      { call: 'solution(XR, yR).shape', expect: '(10, 2)', name: 'two columns kept', hidden: true }
     ],
-    hint: 'model.fit(X, y), then return type(model).__name__',
-    solution: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y):\n    model = LinearRegression()\n    model.fit(X, y)\n    return type(model).__name__\n',
-    walk: 'LinearRegression() makes an empty model. fit stores what it learned inside that same model.',
-    complexity: 'O(n d^2)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y)\n    return X_test\n',
+    walk: 'By default a quarter of the rows go to the test part. The model will learn from the rest.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-02', title: 'Predict new rows',
-    idea: 'After fit, model.predict(X_new) gives one guess per row of X_new, as a 1-D array.',
-    brief: 'Fit a LinearRegression on X and y. Return model.predict(X_new) rounded to 2 (an array of shape (n,)).', fn: 'solution', sig: 'def solution(X, y, X_new)',
-    starter: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y, X_new):\n    # model = LinearRegression()\n    # model.fit(X, y)\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X4, y4, np.array([[5], [10]]))', out: 'np.array([10., 20.])' }],
+  { topic: 'flow', id: 'flow-02', title: 'test_size=0.2',
+    idea: 'test_size=0.2 puts 20% of the rows in the test part.',
+    brief: 'Split X and y with test_size=0.2. Return X_test.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return X_test\n',
+    setup: SPLIT,
+    examples: [{ in: 'len(solution(X, y))', out: '2' }],
     tests: [
-      { call: 'solution(X4, y4, np.array([[5], [10]]))', expect: 'np.array([10., 20.])' },
-      { call: 'solution(X4, y4, np.array([[5], [10]])).shape', expect: '(2,)', name: 'shape (n,)' },
-      { call: 'solution(X4, y4, np.array([[6]]))', expect: 'np.array([12.])', name: 'one new row' },
-      { call: 'solution(XR, yR, XR[:3])', expect: 'np.array([-34.0, -7.73, -84.4])', name: '3 features' },
-      { call: 'solution(XR2, yR2, np.array([[0.0], [1.0]]))', expect: 'np.array([4.16, 75.59])', name: 'noisy line', hidden: true }
+      { call: 'len(solution(X, y))', expect: '2', name: '20% of 10 rows' },
+      { call: 'solution(X, y).shape', expect: '(2, 1)', name: 'still a table' },
+      { call: 'len(solution(XR, yR))', expect: '8', name: '20% of 40 rows', hidden: true },
+      { call: 'solution(XR, yR).shape', expect: '(8, 2)', name: 'two columns kept', hidden: true }
     ],
-    hint: 'model.predict(X_new).round(2)',
-    solution: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y, X_new):\n    model = LinearRegression()\n    model.fit(X, y)\n    return model.predict(X_new).round(2)\n',
-    walk: 'fit learns a line. predict puts each new row on that line and gives back one number per row.',
-    complexity: 'O(n d^2)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)\n    return X_test\n',
+    walk: 'test_size is the share of rows kept back for testing. 0.2 of 10 rows is 2 rows.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-03', title: 'Turn a list into a column',
-    idea: 'X must be 2-D, but a plain list is 1-D. np.array(xs).reshape(-1, 1) makes it one column.',
-    brief: 'xs is a list of numbers. Return it as a NumPy array of shape (n, 1).', fn: 'solution', sig: 'def solution(xs)',
-    starter: 'import numpy as np\n\ndef solution(xs):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution([1, 2, 3])', out: 'np.array([[1], [2], [3]])' }],
+  { topic: 'flow', id: 'flow-03', title: 'test_size=4 counts rows',
+    idea: 'A whole number for test_size counts rows: test_size=4 gives 4 test rows.',
+    brief: 'Split X and y with test_size=4. Return X_test.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return X_test\n',
+    setup: SPLIT,
+    examples: [{ in: 'len(solution(X, y))', out: '4' }],
     tests: [
-      { call: 'solution([1, 2, 3])', expect: 'np.array([[1], [2], [3]])' },
-      { call: 'solution([1, 2, 3]).shape', expect: '(3, 1)', name: 'shape (n, 1)' },
-      { call: 'solution([5])', expect: 'np.array([[5]])', name: 'one value' },
-      { call: 'solution([0.5, 1.5])', expect: 'np.array([[0.5], [1.5]])', name: 'floats' },
-      { call: 'solution(list(range(10))).shape', expect: '(10, 1)', name: 'ten values', hidden: true },
-      { call: 'solution([1, 2, 3, 4]).ndim', expect: '2', name: 'two dimensions', hidden: true }
+      { call: 'len(solution(X, y))', expect: '4', name: '4 rows' },
+      { call: 'solution(X, y).shape', expect: '(4, 1)', name: 'still a table' },
+      { call: 'len(solution(XR, yR))', expect: '4', name: 'still 4 rows out of 40', hidden: true },
+      { call: 'solution(XR, yR).shape', expect: '(4, 2)', name: 'two columns kept', hidden: true }
     ],
-    hint: 'np.array(xs).reshape(-1, 1)',
-    solution: 'import numpy as np\n\ndef solution(xs):\n    return np.array(xs).reshape(-1, 1)\n',
-    walk: 'reshape(-1, 1) asks for one column and lets NumPy count the rows. scikit-learn needs this even for one feature.',
-    complexity: 'O(n)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=4)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=4)\n    return X_test\n',
+    walk: 'A float like 0.2 is a share of the rows. A whole number like 4 is a count of rows.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-04', title: 'Reshape, then fit and predict',
-    idea: 'Reshape the list before fit and again before predict. y can stay a plain 1-D list.',
-    brief: 'Reshape xs and xs_new into columns. Fit a LinearRegression on xs and y. Return predictions for xs_new, rounded to 2 (an array).', fn: 'solution', sig: 'def solution(xs, y, xs_new)',
-    starter: 'import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\ndef solution(xs, y, xs_new):\n    # X = np.array(xs).reshape(-1, 1)\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution([1, 2, 3, 4], [2, 4, 6, 8], [5, 10])', out: 'np.array([10., 20.])' }],
+  { topic: 'flow', id: 'flow-04', title: 'random_state=0',
+    idea: 'The split is random. random_state=0 gives the same split every time.',
+    brief: 'Split X and y with random_state=0. Return X_test.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return X_test\n',
+    setup: SPLIT,
+    examples: [{ in: 'solution(X, y)', out: '[[2], [8], [4]]' }],
     tests: [
-      { call: 'solution([1, 2, 3, 4], [2, 4, 6, 8], [5, 10])', expect: 'np.array([10., 20.])' },
-      { call: 'solution([1, 2, 3, 4], [2, 4, 6, 8], [5, 10]).shape', expect: '(2,)', name: 'shape (n,)' },
-      { call: 'solution([0, 1, 2], [1, 3, 5], [3])', expect: 'np.array([7.])', name: 'one new value' },
-      { call: 'solution([1, 2, 3], [3, 2, 1], [0, 4])', expect: 'np.array([4., 0.])', name: 'falling line' },
-      { call: 'solution(list(range(10)), [3 * i + 1 for i in range(10)], [20, 30])', expect: 'np.array([61., 91.])', name: 'ten points', hidden: true },
-      { call: 'solution(XR2[:, 0].tolist(), yR2.tolist(), [0.0, 1.0])', expect: 'np.array([4.16, 75.59])', name: 'noisy line', hidden: true }
+      { call: 'solution(X, y)', expect: '[[2], [8], [4]]' },
+      { call: 'len(solution(X, y))', expect: '3', name: 'a quarter of the rows' },
+      { call: 'solution(XR, yR)', expect: 'XR_TEST', name: 'other data', hidden: true },
+      { call: 'all((solution(XR, yR) == XR_TEST).all() for _ in range(5))', expect: 'True', name: 'the same rows every time', hidden: true }
     ],
-    hint: 'X_new = np.array(xs_new).reshape(-1, 1)',
-    solution: 'import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\ndef solution(xs, y, xs_new):\n    X = np.array(xs).reshape(-1, 1)\n    X_new = np.array(xs_new).reshape(-1, 1)\n    model = LinearRegression()\n    model.fit(X, y)\n    return model.predict(X_new).round(2)\n',
-    walk: 'fit and predict both want 2-D input, so both lists need the reshape. y stays 1-D.',
-    complexity: 'O(n)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\n    return X_test\n',
+    walk: 'Any number works. The same number always gives the same rows, so your results repeat.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-05', title: 'score: R squared',
-    idea: 'model.score(X, y) grades a regressor with R squared. 1.0 is perfect. 0.0 is no better than the mean.',
-    brief: 'Fit a LinearRegression on X and y. Return model.score(X, y) as a float rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X4, y4)', out: '1.0' }, { in: 'solution(XR, yR)', out: '0.983' }],
+  { topic: 'flow', id: 'flow-05', title: 'The order of the four parts',
+    idea: 'The parts always come back in this order: X_train, X_test, y_train, y_test.',
+    brief: 'Split X and y with random_state=0. Return y_train, the third part.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # split X and y into four parts, with random_state=0\n    return y_train\n',
+    setup: SPLIT,
+    examples: [{ in: 'solution(X, y)', out: '[90, 10, 60, 70, 30, 0, 50]' }],
     tests: [
-      { call: 'solution(X4, y4)', expect: '1.0', name: 'perfect line' },
-      { call: 'solution(XR, yR)', expect: '0.983', name: '3 features with noise' },
-      { call: 'solution(XR2, yR2)', expect: '0.94', name: 'one noisy feature' },
-      { call: 'type(solution(X4, y4))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(np.array([[0], [1], [2], [3]]), np.array([0, 1, 1, 2]))', expect: '0.9', name: 'small set', hidden: true }
+      { call: 'solution(X, y)', expect: '[90, 10, 60, 70, 30, 0, 50]' },
+      { call: 'len(solution(X, y))', expect: '7', name: 'the 7 training answers' },
+      { call: 'solution(XR, yR)', expect: 'YR_TRAIN', name: 'other data', hidden: true },
+      { call: 'solution(XR, yR).shape', expect: '(30,)', name: 'answers, not a table', hidden: true }
     ],
-    hint: 'round(float(model.score(X, y)), 3)',
-    solution: 'from sklearn.linear_model import LinearRegression\n\ndef solution(X, y):\n    model = LinearRegression()\n    model.fit(X, y)\n    return round(float(model.score(X, y)), 3)\n',
-    walk: 'score predicts every row of X and compares with y. On a perfect line every guess is right, so it is 1.0.',
-    complexity: 'O(n d^2)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\n    return y_train\n',
+    walk: 'The X parts come first, then the y parts. In each pair, train comes before test.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-06', title: 'train_test_split',
-    idea: 'train_test_split(X, y) shuffles the rows and cuts them into four pieces: X_train, X_test, y_train, y_test.',
-    brief: 'Split X and y with test_size=0.25 and random_state=0. Return X_test.shape (a tuple).', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # X_train, X_test, y_train, y_test = train_test_split(...)\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XR, yR)', out: '(25, 3)' }],
+  { topic: 'flow', id: 'flow-06', title: 'stratify=y',
+    idea: 'stratify=y keeps the same mix of labels in the train part and the test part.',
+    brief: 'y is 20% "yes". Split X and y with stratify=y. Return y_test.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return y_test\n',
+    setup: STRAT,
+    examples: [{ in: 'list(solution(X, y)).count("yes")', out: '1' }],
     tests: [
-      { call: 'solution(XR, yR)', expect: '(25, 3)' },
-      { call: 'solution(XC, yC)', expect: '(50, 4)', name: '200 rows' },
-      { call: 'solution(XR2, yR2)', expect: '(15, 1)', name: 'one feature' },
-      { call: 'solution(X4, y4)', expect: '(1, 1)', name: 'four rows' },
-      { call: 'type(solution(XR, yR))', expect: 'tuple', name: 'returns a tuple', hidden: true },
-      { call: 'len(solution(XR, yR))', expect: '2', name: 'X_test is 2-D, not y_test', hidden: true }
+      { call: 'list(solution(X, y)).count("yes")', expect: '1', name: '1 of the 5 test labels is "yes"' },
+      { call: 'len(solution(X, y))', expect: '5', name: '5 test labels' },
+      { call: 'all(list(solution(X, y)).count("yes") == 1 for _ in range(20))', expect: 'True', name: 'the mix holds every time', hidden: true },
+      { call: 'all(list(solution(XB, yB)).count(1) == 10 for _ in range(20))', expect: 'True', name: 'bigger data', hidden: true }
     ],
-    hint: 'X_train, X_test, y_train, y_test = train_test_split(...)',
-    solution: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\n    return X_test.shape\n',
-    walk: 'The pieces come back in a fixed order: the two X pieces, then the two y pieces. The column count does not change.',
-    complexity: 'O(n)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, stratify=y)\n    return y_test\n',
+    walk: 'With stratify=y the test part is 20% "yes" too. Use it when one label is rare.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-07', title: 'test_size sets the test share',
-    idea: 'test_size is the share of rows kept for testing. 0.25 means a quarter. A whole number means that many rows.',
-    brief: 'Split X and y with test_size=size and random_state=0. Return the number of test rows, len(X_test) (an int).', fn: 'solution', sig: 'def solution(X, y, size)',
-    starter: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y, size):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XR, yR, 0.25)', out: '25' }],
+  { topic: 'flow', id: 'flow-07', title: 'shuffle=False',
+    idea: 'shuffle=False keeps the rows in order, so the test part is the last rows.',
+    brief: 'Split X and y with shuffle=False. Return X_test.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_SPLIT + 'def solution(X, y):\n    # X_train, X_test, y_train, y_test = ...\n    return X_test\n',
+    setup: SPLIT,
+    examples: [{ in: 'solution(X, y)', out: '[[7], [8], [9]]' }],
     tests: [
-      { call: 'solution(XR, yR, 0.25)', expect: '25' },
-      { call: 'solution(XR, yR, 0.5)', expect: '50', name: 'half the rows' },
-      { call: 'solution(XC, yC, 0.1)', expect: '20', name: '200 rows' },
-      { call: 'solution(XR, yR, 10)', expect: '10', name: 'a whole number is a row count' },
-      { call: 'type(solution(XR, yR, 0.25))', expect: 'int', name: 'returns an int', hidden: true },
-      { call: 'solution(XR2, yR2, 0.2)', expect: '12', name: '60 rows', hidden: true }
+      { call: 'solution(X, y)', expect: '[[7], [8], [9]]' },
+      { call: 'len(solution(X, y))', expect: '3', name: 'a quarter of the rows' },
+      { call: 'solution(XR, yR)', expect: 'XR[30:]', name: 'the last 10 of 40 rows', hidden: true },
+      { call: 'solution(XR, yR).shape', expect: '(10, 2)', name: 'two columns kept', hidden: true }
     ],
-    hint: 'Split with test_size=size, then return len(X_test)',
-    solution: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y, size):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=size, random_state=0)\n    return len(X_test)\n',
-    walk: 'With 100 rows, test_size=0.25 keeps 25 rows for testing. All the other rows go to training.',
-    complexity: 'O(n)' },
+    hint: 'X_train, X_test, y_train, y_test = train_test_split(X, y, shuffle=False)',
+    solution: IMP_SPLIT + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, shuffle=False)\n    return X_test\n',
+    walk: 'Useful when order matters, like dates: learn from the past, test on the newest rows.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-08', title: 'random_state repeats the shuffle',
-    idea: 'random_state is the seed of the shuffle. The same seed gives the same rows every time.',
-    brief: 'Split X and y twice (test_size=0.25): with random_state=a, then b. Return True if the two X_test arrays are equal (a bool).', fn: 'solution', sig: 'def solution(X, y, a, b)',
-    starter: 'import numpy as np\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y, a, b):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XR, yR, 0, 0)', out: 'True' }, { in: 'solution(XR, yR, 0, 1)', out: 'False' }],
+  { topic: 'flow', id: 'flow-08', title: 'Fit on the training part',
+    idea: 'Fit only on X_train and y_train. The test part stays unseen until you score.',
+    brief: 'The split and the model are done. Fit model on the training part. Return model.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_LR + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LinearRegression()\n    # fit model on X_train and y_train\n    return model\n',
+    setup: SPLIT,
+    examples: [{ in: 'solution(X, y).coef_', out: '[10.0]' }],
     tests: [
-      { call: 'solution(XR, yR, 0, 0)', expect: 'True', name: 'same seed, same rows' },
-      { call: 'solution(XR, yR, 0, 1)', expect: 'False', name: 'different seeds' },
-      { call: 'solution(XC, yC, 42, 42)', expect: 'True', name: 'any seed repeats' },
-      { call: 'type(solution(XR, yR, 0, 0))', expect: 'bool', name: 'returns a bool' },
-      { call: 'solution(XC, yC, 1, 2)', expect: 'False', name: 'seeds 1 and 2', hidden: true },
-      { call: 'solution(XR2, yR2, 7, 7)', expect: 'True', name: 'one feature', hidden: true }
+      { call: 'solution(X, y).coef_', expect: '[10.0]' },
+      { call: 'solution(X, y).predict([[20]])', expect: '[200.0]', name: 'it is fitted' },
+      { call: 'solution(XR, yR).coef_', expect: 'LR_R.coef_', name: 'learned from the training rows only', hidden: true },
+      { call: 'solution(XR, yR).intercept_', expect: 'LR_R.intercept_', name: 'training rows only, start', hidden: true }
     ],
-    hint: 'bool(np.array_equal(X_test_a, X_test_b))',
-    solution: 'import numpy as np\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y, a, b):\n    X_test_a = train_test_split(X, y, test_size=0.25, random_state=a)[1]\n    X_test_b = train_test_split(X, y, test_size=0.25, random_state=b)[1]\n    return bool(np.array_equal(X_test_a, X_test_b))\n',
-    walk: 'The same seed gives the same shuffle, so the test rows match. A different seed picks different rows.',
-    complexity: 'O(n)' },
+    hint: 'model.fit(X_train, y_train)',
+    solution: IMP_LR + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LinearRegression()\n    model.fit(X_train, y_train)\n    return model\n',
+    walk: 'If the model sees the test rows in fit, its test score looks better than it really is.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-09', title: 'Fit on train, score on test',
-    idea: 'The honest grade: fit on the train pieces only, then score on the test pieces the model never saw.',
-    brief: 'Split (test_size=0.25, random_state=0). Fit a LinearRegression on train. Return its test score, a float rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE + 'X20 = np.arange(20).reshape(-1, 1)\ny20 = 3 * np.arange(20) + 1\n',
-    examples: [{ in: 'solution(XR, yR)', out: '0.976' }],
+  { topic: 'flow', id: 'flow-09', title: 'Predict the test part',
+    idea: 'model.predict(X_test) gives guesses for the rows the model has not seen.',
+    brief: 'The model is fitted on the training part. Predict X_test. Save it as preds. Return preds.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_LR + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LinearRegression().fit(X_train, y_train)\n    # preds = ...\n    return preds\n',
+    setup: SPLIT,
+    examples: [{ in: 'solution(X, y)', out: '[20.0, 80.0, 40.0]' }],
     tests: [
-      { call: 'solution(XR, yR)', expect: '0.976' },
-      { call: 'solution(XR2, yR2)', expect: '0.853', name: 'one noisy feature' },
-      { call: 'solution(X20, y20)', expect: '1.0', name: 'perfect line' },
-      { call: 'type(solution(XR, yR))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(XR, yR) < 0.983', expect: 'True', name: 'below the training score', hidden: true }
+      { call: 'solution(X, y)', expect: '[20.0, 80.0, 40.0]' },
+      { call: 'len(solution(X, y))', expect: '3', name: 'one guess per test row' },
+      { call: 'solution(XR, yR)', expect: 'LR_R.predict(XR_TEST)', name: 'other data', hidden: true },
+      { call: 'len(solution(XR, yR))', expect: '10', name: '10 test rows', hidden: true }
     ],
-    hint: 'model.fit(X_train, y_train), then model.score(X_test, y_test)',
-    solution: 'from sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\n    model = LinearRegression()\n    model.fit(X_train, y_train)\n    return round(float(model.score(X_test, y_test)), 3)\n',
-    walk: 'The test rows are new to the model, so their score is the one that counts. It is often a bit lower than the train score.',
-    complexity: 'O(n d^2)' },
+    hint: 'preds = model.predict(X_test)',
+    solution: IMP_LR + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LinearRegression().fit(X_train, y_train)\n    preds = model.predict(X_test)\n    return preds\n',
+    walk: 'One guess per test row. Next you can check them against y_test.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-10', title: 'stratify keeps the class balance',
-    idea: 'For class labels, add stratify=y to the split. Each class then keeps the same share in train and test.',
-    brief: 'Split with test_size=0.25, random_state=0 and stratify=y. Return how many labels in y_test are 1 (an int).', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XI, yI)', out: '15' }],
+  { topic: 'flow', id: 'flow-10', title: 'Score on the test part',
+    idea: 'model.score(X_test, y_test) is the score that counts: rows the model never saw.',
+    brief: 'The model is fitted on the training part. Score it on the test part. Save it as score. Return score.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_LOG + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    # score = ...\n    return score\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '0.8' }],
     tests: [
-      { call: 'solution(XI, yI)', expect: '15', name: '30 percent of 50 test rows' },
-      { call: 'solution(XC, yC)', expect: '25', name: 'balanced classes' },
-      { call: 'solution(X3, y3)', expect: '10', name: 'three classes' },
-      { call: 'type(solution(XI, yI))', expect: 'int', name: 'returns an int' },
-      { call: 'solution(XP, yP)', expect: '5', name: '40 rows', hidden: true },
-      { call: 'solution(XS, yS)', expect: '1', name: 'six rows', hidden: true }
+      { call: 'solution(X, y)', expect: '0.8', name: '4 of the 5 test rows right' },
+      { call: 'solution(XC, yC)', expect: 'TEST_C', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'TEST_D', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) == TRAIN_C', expect: 'False', name: 'not the training score', hidden: true }
     ],
-    hint: 'int((y_test == 1).sum())',
-    solution: 'from sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    return int((y_test == 1).sum())\n',
-    walk: 'stratify=y splits each class on its own. A class that is 30 percent of y is also 30 percent of y_test.',
-    complexity: 'O(n)' },
+    hint: 'score = model.score(X_test, y_test)',
+    solution: IMP_LOG + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    walk: 'The test rows were kept out of fit, so this score shows how the model does on new data.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-11', title: 'A classifier: LogisticRegression',
-    idea: 'LogisticRegression is a classifier: predict gives a class label for each row. The steps are the same.',
-    brief: 'Fit LogisticRegression(max_iter=1000) on X and y. Return the predicted labels for X_new (an array).', fn: 'solution', sig: 'def solution(X, y, X_new)',
-    starter: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    # your code here\n    pass\n',
-    setup: BASE + CLF,
-    examples: [{ in: 'solution(XS, yS, np.array([[1], [11]]))', out: 'np.array([0, 1])' }],
+  { topic: 'flow', id: 'flow-11', title: 'Score on the training part',
+    idea: 'model.score(X_train, y_train) shows how well the model fits the rows it learned from.',
+    brief: 'The model is fitted on the training part. Score it on the training part. Save it as score. Return score.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_LOG + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    # score = ...\n    return score\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '1.0' }],
     tests: [
-      { call: 'solution(XS, yS, np.array([[1], [11]]))', expect: 'np.array([0, 1])' },
-      { call: 'solution(XS, yS, np.array([[5], [7]]))', expect: 'np.array([0, 1])', name: 'between the groups' },
-      { call: 'solution(XC, yC, XC).shape', expect: '(200,)', name: 'shape (n,)' },
-      { call: 'solution(XC, yC, XC)', expect: 'PRED_C', name: '200 rows, 4 features' },
-      { call: 'bool((solution(XC, yC, XC) == yC).mean() > 0.9)', expect: 'True', name: 'mostly right on its own rows', hidden: true },
-      { call: 'solution(XC, yC, XC[:20])', expect: 'PRED_C[:20]', name: 'first 20 rows', hidden: true }
+      { call: 'solution(X, y)', expect: '1.0', name: 'all 15 training rows right' },
+      { call: 'solution(XC, yC)', expect: 'TRAIN_C', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'TRAIN_D', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) == TEST_C', expect: 'False', name: 'not the test score', hidden: true }
     ],
-    hint: 'Make, fit, predict, just like LinearRegression',
-    solution: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X, y)\n    return model.predict(X_new)\n',
-    walk: 'predict now returns labels, not points on a line. max_iter=1000 just gives the solver enough steps.',
-    complexity: 'O(n d) per solver step' },
+    hint: 'score = model.score(X_train, y_train)',
+    solution: IMP_LOG + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    score = model.score(X_train, y_train)\n    return score\n',
+    walk: 'Here it is 1.0 on train but 0.8 on test. The training score is often too kind.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-12', title: 'predict_proba',
-    idea: 'model.predict_proba(X_new) gives probabilities, one column per class. Column 1 is the chance of class 1.',
-    brief: 'Fit LogisticRegression(max_iter=1000) on X and y. Return the class 1 probability for each row of X_new, rounded to 3 (shape (n,)).', fn: 'solution', sig: 'def solution(X, y, X_new)',
-    starter: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    # model.predict_proba(X_new) has shape (n, 2)\n    # your code here\n    pass\n',
-    setup: BASE + CLF,
-    examples: [{ in: 'solution(XS, yS, np.array([[1], [11]]))', out: 'np.array([0.023, 0.977])' }],
+  { topic: 'flow', id: 'flow-12', title: 'accuracy_score',
+    idea: 'accuracy_score(y_test, preds) compares the true labels with the guesses.',
+    brief: 'preds holds the guesses for X_test. Get accuracy_score of y_test and preds. Save it as acc. Return acc.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_ACC + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    preds = model.predict(X_test)\n    # acc = ...\n    return acc\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '0.8' }],
     tests: [
-      { call: 'solution(XS, yS, np.array([[1], [11]]))', expect: 'np.array([0.023, 0.977])' },
-      { call: 'solution(XS, yS, np.array([[1], [11]])).shape', expect: '(2,)', name: 'shape (n,), not (n, 2)' },
-      { call: 'solution(XC, yC, XC)', expect: 'PROBA_C', name: '200 rows' },
-      { call: 'bool(((solution(XC, yC, XC) >= 0) & (solution(XC, yC, XC) <= 1)).all())', expect: 'True', name: 'between 0 and 1' },
-      { call: '(solution(XC, yC, XC) >= 0.5).astype(int)', expect: 'PRED_C', name: 'threshold 0.5 gives predict', hidden: true },
-      { call: 'solution(XS, yS, np.array([[6]]))', expect: 'np.array([0.5])', name: 'half way between the groups', hidden: true }
+      { call: 'solution(X, y)', expect: '0.8', name: '4 of the 5 guesses right' },
+      { call: 'solution(XC, yC)', expect: 'TEST_C', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'TEST_D', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) == TRAIN_C', expect: 'False', name: 'the test part, not the training part', hidden: true }
     ],
-    hint: 'model.predict_proba(X_new)[:, 1].round(3)',
-    solution: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X, y)\n    return model.predict_proba(X_new)[:, 1].round(3)\n',
-    walk: 'The two numbers in each row add up to 1. [:, 1] keeps the second column. A row at 0.5 sits right on the boundary.',
-    complexity: 'O(n d) per solver step' },
+    hint: 'acc = accuracy_score(y_test, preds)',
+    solution: IMP_ACC + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    preds = model.predict(X_test)\n    acc = accuracy_score(y_test, preds)\n    return acc\n',
+    walk: 'It gives the same number as model.score, but it only needs the true labels and the guesses.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-13', title: 'classes_ lists the labels',
-    idea: 'After fit, model.classes_ lists the labels found in y, sorted. The _ at the end marks a value learned by fit.',
-    brief: 'Fit LogisticRegression(max_iter=1000) on X and y. Return model.classes_ as a list.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE + 'y25 = np.where(yS == 1, 5, 2)\n',
-    examples: [{ in: 'solution(XS, yS)', out: '[0, 1]' }],
+  { topic: 'flow', id: 'flow-13', title: 'DummyClassifier: a baseline',
+    idea: 'DummyClassifier(strategy="most_frequent") ignores X and always guesses the most common label.',
+    brief: 'Make a DummyClassifier with strategy="most_frequent" and fit it on X and y. Save it as dummy. Return dummy.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: 'from sklearn.dummy import DummyClassifier\n\ndef solution(X, y):\n    # dummy = ...\n    return dummy\n',
+    setup: CLF + 'MOST_C = DummyClassifier(strategy="most_frequent").fit(XC, yC).predict(XC)\n',
+    examples: [{ in: 'solution(X, y).predict(X_new)', out: '["no", "no"]' }],
     tests: [
-      { call: 'solution(XS, yS)', expect: '[0, 1]' },
-      { call: 'solution(X3, y3)', expect: '[0, 1, 2]', name: 'three classes' },
-      { call: 'solution(XC, yC)', expect: '[0, 1]', name: '200 rows' },
-      { call: 'len(solution(X3, y3))', expect: '3', name: 'one entry per class' },
-      { call: 'solution(XS, y25)', expect: '[2, 5]', name: 'labels need not start at 0', hidden: true },
-      { call: 'type(solution(XS, yS))', expect: 'list', name: 'returns a list', hidden: true }
+      { call: 'solution(X, y).predict(X_new)', expect: '["no", "no"]' },
+      { call: 'solution(X, y)', expect: 'DummyClassifier(strategy="most_frequent")', name: 'the setting' },
+      { call: 'solution(X, y).score(X, y)', expect: '0.55', name: '11 of the 20 labels are "no"' },
+      { call: 'solution(XC, yC).predict(XC)', expect: 'MOST_C', name: 'other data', hidden: true }
     ],
-    hint: 'list(model.classes_)',
-    solution: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y):\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X, y)\n    return list(model.classes_)\n',
-    walk: 'fit collects the unique labels in y and sorts them. classes_ is also the column order of predict_proba.',
-    complexity: 'O(n d) per solver step' },
+    hint: 'dummy = DummyClassifier(strategy="most_frequent").fit(X, y)',
+    solution: 'from sklearn.dummy import DummyClassifier\n\ndef solution(X, y):\n    dummy = DummyClassifier(strategy="most_frequent").fit(X, y)\n    return dummy\n',
+    walk: 'A dummy learns nothing from X. A real model must beat it, or it has not learned anything.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-14', title: 'String labels',
-    idea: 'y does not have to be numbers. Fit on string labels and predict gives strings back.',
-    brief: 'y holds string labels. Fit LogisticRegression(max_iter=1000) on X and y. Return the labels predicted for X_new as a list.', fn: 'solution', sig: 'def solution(X, y, X_new)',
-    starter: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    # your code here\n    pass\n',
-    setup: BASE + CLF + STR,
-    examples: [{ in: 'solution(XS, yS_str, np.array([[1], [11]]))', out: '["dog", "cat"]' }],
+  { topic: 'flow', id: 'flow-14', title: 'The baseline score',
+    idea: 'Score the dummy on the test part. That is the score a real model must beat.',
+    brief: 'The dummy is fitted on the training part. Score it on the test part. Save it as base. Return base.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_DUM + 'def solution(X, y):\n' + SPLIT_LINE + '    dummy = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)\n    # base = ...\n    return base\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '0.4' }],
     tests: [
-      { call: 'solution(XS, yS_str, np.array([[1], [11]]))', expect: '["dog", "cat"]' },
-      { call: 'solution(X9, y9, np.array([[1], [4], [7]]))', expect: '["b", "a", "c"]', name: 'three string classes' },
-      { call: 'solution(XC, yC_str, XC[:5])', expect: '["no", "no", "no", "yes", "yes"]', name: '200 rows' },
-      { call: 'type(solution(XS, yS_str, np.array([[1]])))', expect: 'list', name: 'returns a list' },
-      { call: 'solution(XC, yC_str, XC)', expect: 'np.where(PRED_C == 1, "yes", "no").tolist()', name: 'same as the number labels', hidden: true },
-      { call: 'len(solution(X9, y9, X9))', expect: '9', name: 'one label per row', hidden: true }
+      { call: 'solution(X, y)', expect: '0.4', name: 'only the 2 "no" test rows right' },
+      { call: 'solution(XC, yC)', expect: 'BASE_C', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'BASE_D', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) < TEST_C', expect: 'True', name: 'a real model does better', hidden: true }
     ],
-    hint: 'list(model.predict(X_new))',
-    solution: 'from sklearn.linear_model import LogisticRegression\n\ndef solution(X, y, X_new):\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X, y)\n    return list(model.predict(X_new))\n',
-    walk: 'The model turns the strings into numbers inside fit and back into strings inside predict. You never encode them yourself.',
-    complexity: 'O(n d) per solver step' },
+    hint: 'base = dummy.score(X_test, y_test)',
+    solution: IMP_DUM + 'def solution(X, y):\n' + SPLIT_LINE + '    dummy = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)\n    base = dummy.score(X_test, y_test)\n    return base\n',
+    walk: 'The dummy gets 0.4 here. LogisticRegression got 0.8, so it really learned something.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-15', title: 'accuracy_score',
-    idea: 'accuracy_score(y_true, y_pred) from sklearn.metrics is the share of labels the model got right.',
-    brief: 'Split (test_size=0.25, random_state=0, stratify=y). Fit LogisticRegression(max_iter=1000) on train. Return test accuracy_score, rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.metrics import accuracy_score\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XC, yC)', out: '0.98' }],
+  { topic: 'flow', id: 'flow-15', title: 'DummyRegressor: guess the mean',
+    idea: 'DummyRegressor(strategy="mean") always guesses the mean of y. It is a baseline for numbers.',
+    brief: 'Make a DummyRegressor with strategy="mean" and fit it on X and y. Save it as dummy. Return dummy.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: 'from sklearn.dummy import DummyRegressor\n\ndef solution(X, y):\n    # dummy = ...\n    return dummy\n',
+    setup: SPLIT + 'MEAN_R = DummyRegressor(strategy="mean").fit(XR, yR).predict(XR[:2])\n',
+    examples: [{ in: 'solution(X, y).predict(X_new)', out: '[45.0, 45.0]' }],
     tests: [
-      { call: 'solution(XC, yC)', expect: '0.98' },
-      { call: 'solution(XI, yI)', expect: '1.0', name: '70 / 30 classes' },
-      { call: 'solution(XP, yP)', expect: '1.0', name: 'perfectly separable' },
-      { call: 'type(solution(XC, yC))', expect: 'float', name: 'returns a float' },
-      { call: '0 <= solution(XC, yC) <= 1', expect: 'True', name: 'between 0 and 1', hidden: true }
+      { call: 'solution(X, y).predict(X_new)', expect: '[45.0, 45.0]' },
+      { call: 'solution(X, y).score(X, y)', expect: '0.0', name: 'the mean scores 0 R squared' },
+      { call: 'solution(X, y)', expect: 'DummyRegressor()', name: '"mean" is the default, so it prints like this' },
+      { call: 'solution(XR, yR).predict(XR[:2])', expect: 'MEAN_R', name: 'other data', hidden: true }
     ],
-    hint: 'pred = model.predict(X_test), then accuracy_score(y_test, pred)',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.metrics import accuracy_score\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X_train, y_train)\n    pred = model.predict(X_test)\n    return round(float(accuracy_score(y_test, pred)), 3)\n',
-    walk: 'accuracy_score compares two label arrays and returns the share that match. The order is always (true, predicted).',
-    complexity: 'O(n d) per solver step' },
+    hint: 'dummy = DummyRegressor(strategy="mean").fit(X, y)',
+    solution: 'from sklearn.dummy import DummyRegressor\n\ndef solution(X, y):\n    dummy = DummyRegressor(strategy="mean").fit(X, y)\n    return dummy\n',
+    walk: 'Guessing the mean gives R squared 0. A real regressor should score above 0.',
+    complexity: 'n/a' },
 
-  { topic: 'flow', id: 'flow-16', title: 'score for classifiers is accuracy',
-    idea: 'For a classifier, model.score(X_test, y_test) is accuracy. It predicts and compares for you.',
-    brief: 'Split and fit as in the last lesson. Return model.score(X_test, y_test) as a float rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # split: test_size=0.25, random_state=0, stratify=y\n    # model: LogisticRegression(max_iter=1000)\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XC, yC)', out: '0.98' }],
+  { topic: 'flow', id: 'flow-16', title: 'Capstone: split, fit, score',
+    idea: 'Put the workflow together: split, fit on the training part, score on the test part.',
+    brief: 'Split X and y with random_state=0. Fit a LogisticRegression on the training part. Return its test score as score.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_LOG + 'def solution(X, y):\n    # split X and y (random_state=0)\n    # make and fit a LogisticRegression on the training part\n    # score = ... on the test part\n    return score\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '0.8' }],
     tests: [
-      { call: 'solution(XC, yC)', expect: '0.98', name: 'same as accuracy_score' },
-      { call: 'solution(XI, yI)', expect: '1.0', name: '70 / 30 classes' },
-      { call: 'solution(XP, yP)', expect: '1.0', name: 'perfectly separable' },
-      { call: 'type(solution(XC, yC))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(X3, y3) >= 0.5', expect: 'True', name: 'three classes', hidden: true }
+      { call: 'solution(X, y)', expect: '0.8' },
+      { call: 'solution(XC, yC)', expect: 'TEST_C', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'TEST_D', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) == TRAIN_C', expect: 'False', name: 'scored on the test part', hidden: true }
     ],
-    hint: 'No predict needed: model.score(X_test, y_test)',
-    solution: 'from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X_train, y_train)\n    return round(float(model.score(X_test, y_test)), 3)\n',
-    walk: 'score gives the same number as accuracy_score. Regressors are graded with R squared, classifiers with accuracy.',
-    complexity: 'O(n d) per solver step' },
+    hint: 'model = LogisticRegression().fit(X_train, y_train), then score on X_test, y_test',
+    solution: IMP_LOG + 'def solution(X, y):\n' + SPLIT_LINE + '    model = LogisticRegression().fit(X_train, y_train)\n    score = model.score(X_test, y_test)\n    return score\n',
+    walk: 'This is the everyday workflow: split, fit on train, score on test.',
+    complexity: 'n/a', capstone: true },
 
-  { topic: 'flow', id: 'flow-17', title: 'StandardScaler: fit, then transform',
-    idea: 'StandardScaler().fit(X) learns each column\'s mean and spread. scaler.transform(X) uses them to scale X.',
-    brief: 'Fit a StandardScaler on X, then transform X. Return the scaled array rounded to 2.', fn: 'solution', sig: 'def solution(X)',
-    starter: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(X4)', out: 'np.array([[-1.34], [-0.45], [0.45], [1.34]])' }],
+  { topic: 'flow', id: 'flow-17', title: 'Capstone: split, predict, accuracy',
+    idea: 'Once more, with test_size=0.2 and accuracy_score at the end.',
+    brief: 'Split with test_size=0.2 and random_state=0. Fit a LogisticRegression, predict X_test, return accuracy_score as acc.',
+    fn: 'solution', sig: 'def solution(X, y)',
+    starter: IMP_ACC + 'def solution(X, y):\n    # split X and y (test_size=0.2, random_state=0)\n    # make and fit a LogisticRegression on the training part\n    # preds = ... for X_test\n    # acc = ...\n    return acc\n',
+    setup: CLF,
+    examples: [{ in: 'solution(X, y)', out: '0.75' }],
     tests: [
-      { call: 'solution(X4)', expect: 'np.array([[-1.34], [-0.45], [0.45], [1.34]])' },
-      { call: 'solution(XR).shape', expect: '(100, 3)', name: 'same shape as X' },
-      { call: 'solution(XR).mean(axis=0).round(2)', expect: 'np.array([0., 0., 0.])', name: 'every column has mean 0' },
-      { call: 'solution(XR).std(axis=0).round(2)', expect: 'np.array([1., 1., 1.])', name: 'every column has spread 1' },
-      { call: 'solution(np.array([[1, 2], [3, 4]]))', expect: 'np.array([[-1., -1.], [1., 1.]])', name: 'two columns', hidden: true },
-      { call: 'solution(XS)', expect: 'np.array([[-1.18], [-0.99], [-0.79], [0.79], [0.99], [1.18]])', name: 'six rows', hidden: true }
+      { call: 'solution(X, y)', expect: '0.75', name: '3 of the 4 test rows right' },
+      { call: 'solution(XC, yC)', expect: 'TEST_C2', name: 'other data', hidden: true },
+      { call: 'solution(XD, yD)', expect: 'TEST_D2', name: 'more data', hidden: true },
+      { call: 'solution(XC, yC) == TEST_C', expect: 'False', name: 'test_size=0.2, not the default', hidden: true }
     ],
-    hint: 'scaler.fit(X), then scaler.transform(X).round(2)',
-    solution: 'from sklearn.preprocessing import StandardScaler\n\ndef solution(X):\n    scaler = StandardScaler()\n    scaler.fit(X)\n    return scaler.transform(X).round(2)\n',
-    walk: 'Every scaled column ends up with mean 0 and spread 1. A scaler has fit like a model, with transform in place of predict.',
-    complexity: 'O(n d)' },
-
-  { topic: 'flow', id: 'flow-18', title: 'Scale on train only',
-    idea: 'Fit the scaler on X_train only, then transform X_test with it. Fitting on all of X leaks the test rows.',
-    brief: 'Split (test_size=0.25, random_state=0). Fit a StandardScaler on X_train. Return the mean of the scaled X_test, a float rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XR, yR)', out: '0.11' }],
-    tests: [
-      { call: 'solution(XR, yR)', expect: '0.11', name: 'fit on train only' },
-      { call: 'solution(XC, yC)', expect: '-0.047', name: '4 features' },
-      { call: 'type(solution(XR, yR))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(XR2, yR2)', expect: '-0.487', name: 'one feature', hidden: true },
-      { call: 'solution(XR, yR) != 0.079', expect: 'True', name: 'not the leaky value', hidden: true }
-    ],
-    hint: 'scaler.fit(X_train), then scaler.transform(X_test).mean()',
-    solution: 'from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\n    scaler = StandardScaler()\n    scaler.fit(X_train)\n    X_test_s = scaler.transform(X_test)\n    return round(float(X_test_s.mean()), 3)\n',
-    walk: 'The scaler only knows the train rows, so the test mean is not exactly 0. The rule: fit on train, transform both.',
-    complexity: 'O(n d)' },
-
-  { topic: 'flow', id: 'flow-19', title: 'A baseline: DummyClassifier',
-    idea: 'DummyClassifier(strategy="most_frequent") always predicts the most common train class. A real model must beat it.',
-    brief: 'Split (test_size=0.25, random_state=0, stratify=y). Fit the dummy on train. Return its test score, a float rounded to 3.', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.dummy import DummyClassifier\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XI, yI)', out: '0.7' }],
-    tests: [
-      { call: 'solution(XI, yI)', expect: '0.7', name: '70 / 30 classes' },
-      { call: 'solution(XC, yC)', expect: '0.5', name: 'balanced classes' },
-      { call: 'solution(XP, yP)', expect: '0.5', name: 'perfectly separable, still 0.5' },
-      { call: 'type(solution(XI, yI))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(X3, y3)', expect: '0.5', name: 'three classes', hidden: true }
-    ],
-    hint: 'Fit and score it like any other classifier',
-    solution: 'from sklearn.dummy import DummyClassifier\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    base = DummyClassifier(strategy="most_frequent")\n    base.fit(X_train, y_train)\n    return round(float(base.score(X_test, y_test)), 3)\n',
-    walk: 'The dummy ignores X. With 70 / 30 classes it is right 70 percent of the time. That is the floor to beat.',
-    complexity: 'O(n)' },
-
-  { topic: 'flow', id: 'flow-20', title: 'Capstone: model versus baseline',
-    idea: 'Nothing new. Fit a real model and a dummy on the same split, and see how far the model beats the floor.',
-    brief: 'Split, then fit both models on train (settings in the starter). Return model test score minus dummy test score, rounded to 3 (float).', fn: 'solution', sig: 'def solution(X, y)',
-    starter: 'from sklearn.dummy import DummyClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    # split: test_size=0.25, random_state=0, stratify=y\n    # model = LogisticRegression(max_iter=1000)\n    # base = DummyClassifier(strategy="most_frequent")\n    # your code here\n    pass\n',
-    setup: BASE,
-    examples: [{ in: 'solution(XC, yC)', out: '0.48' }],
-    tests: [
-      { call: 'solution(XC, yC)', expect: '0.48' },
-      { call: 'solution(XI, yI)', expect: '0.3', name: '70 / 30 classes' },
-      { call: 'solution(XP, yP)', expect: '0.5', name: 'perfectly separable' },
-      { call: 'type(solution(XC, yC))', expect: 'float', name: 'returns a float' },
-      { call: 'solution(XI, yI) > 0', expect: 'True', name: 'the model beats the floor', hidden: true },
-      { call: 'solution(X3, y3)', expect: '0.5', name: 'three classes', hidden: true }
-    ],
-    hint: 'round(model.score(X_test, y_test) - base.score(X_test, y_test), 3)',
-    solution: 'from sklearn.dummy import DummyClassifier\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndef solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y)\n    model = LogisticRegression(max_iter=1000)\n    model.fit(X_train, y_train)\n    base = DummyClassifier(strategy="most_frequent")\n    base.fit(X_train, y_train)\n    gap = model.score(X_test, y_test) - base.score(X_test, y_test)\n    return round(float(gap), 3)\n',
-    walk: 'Both models face the same test rows. A big gap means the model really learned. A gap near 0 means it barely beats a guess.',
-    complexity: 'O(n d) per solver step', capstone: true }
+    hint: 'preds = model.predict(X_test), then acc = accuracy_score(y_test, preds)',
+    solution: IMP_ACC + 'def solution(X, y):\n    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)\n    model = LogisticRegression().fit(X_train, y_train)\n    preds = model.predict(X_test)\n    acc = accuracy_score(y_test, preds)\n    return acc\n',
+    walk: 'Four lines: split, fit, predict, measure. You will write them again and again.',
+    complexity: 'n/a', capstone: true }
 
   );
 })();
